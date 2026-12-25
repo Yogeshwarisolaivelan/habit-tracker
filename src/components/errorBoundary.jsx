@@ -23,11 +23,20 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="error-boundary">
-          <h2>Something went wrong! ⚠️</h2>
-          <p>Please refresh or try again.</p>
+        <div className="error-boundary flex min-h-screen flex-col items-center justify-center gap-5 px-4 py-8 text-center">
+          <h2 className="text-2xl font-bold sm:text-3xl">
+            Something went wrong! ⚠️
+          </h2>
 
-          <button onClick={() => window.location.reload()}>
+          <p className="text-sm sm:text-base">
+            Please refresh or try again.
+          </p>
+
+          <button
+            type="button"
+            className="rounded-lg px-6 py-3 font-semibold transition hover:scale-105"
+            onClick={() => window.location.reload()}
+          >
             Reload App
           </button>
         </div>

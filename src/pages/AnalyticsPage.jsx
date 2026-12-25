@@ -2,12 +2,30 @@
 import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { useUser } from "../context/UserContext";
+import useToday from "../hooks/useToday";
 
 import MonthlyAnalytics from "../features/habits/MonthlyAnalytics";
 import MonthlyHeatmap from "../features/habits/MonthlyHeatmap";
 import WeeklyChart from "../features/habits/WeeklyChart";
 import WeeklyComparison from "../features/habits/WeeklyComparison";
 import DailySummary from "../features/habits/DailySummary";
+
+function isValidDate(date) {
+  if (typeof date !== "string") return false;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  const [year, month, day] = date.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
 
 function AnalyticsPage() {
   const habits = useSelector(
@@ -16,15 +34,20 @@ function AnalyticsPage() {
 
   const { currentUser } = useUser();
 
-  const today = new Date();
+  // Updates automatically when the local date changes
+  const today = useToday();
 
   const [selectedMonth, setSelectedMonth] = useState(
-    today.getMonth()
+    Number(today.split("-")[1]) - 1
   );
 
   const [selectedYear, setSelectedYear] = useState(
-    today.getFullYear()
+    Number(today.split("-")[0])
   );
+
+  const [todayYear, todayMonth, todayDay] = today
+    .split("-")
+    .map(Number);
 
   const monthNames = [
     "January", "February", "March", "April",
@@ -40,40 +63,51 @@ function AnalyticsPage() {
     ).getDate();
 
     const isCurrentMonth =
-      selectedYear === today.getFullYear() &&
-      selectedMonth === today.getMonth();
+      selectedYear === todayYear &&
+      selectedMonth === todayMonth - 1;
 
     const isFutureMonth =
       new Date(selectedYear, selectedMonth, 1) >
-      new Date(today.getFullYear(), today.getMonth(), 1);
+      new Date(todayYear, todayMonth - 1, 1);
 
     const daysToCount = isFutureMonth
       ? 0
       : isCurrentMonth
-        ? today.getDate()
+        ? todayDay
         : daysInMonth;
 
     let totalCompletions = 0;
     const activeDays = new Set();
 
     const habitStats = habits.map(habit => {
-      const completedDates = (
-        habit.completedDates || []
-      ).filter(date => {
-        const [year, month, day] = date.split("-").map(Number);
+      const completedDates = [
+        ...new Set(
+          (Array.isArray(habit.completedDates)
+            ? habit.completedDates
+            : []
+          ).filter(date => {
+            if (!isValidDate(date)) return false;
 
-        return (
-          year === selectedYear &&
-          month === selectedMonth + 1 &&
-          day <= daysToCount
-        );
-      });
+            const [year, month, day] = date
+              .split("-")
+              .map(Number);
+
+            return (
+              year === selectedYear &&
+              month === selectedMonth + 1 &&
+              day <= daysToCount &&
+              date <= today
+            );
+          })
+        )
+      ];
 
       completedDates.forEach(date => activeDays.add(date));
 
       totalCompletions += completedDates.length;
 
       return {
+        id: habit.id,
         name: habit.name,
         count: completedDates.length
       };
@@ -106,7 +140,15 @@ function AnalyticsPage() {
           : "No completions yet",
       habitStats
     };
-  }, [habits, selectedMonth, selectedYear]);
+  }, [
+    habits,
+    selectedMonth,
+    selectedYear,
+    today,
+    todayYear,
+    todayMonth,
+    todayDay
+  ]);
 
   const displayName =
     currentUser?.username ||
@@ -115,8 +157,6 @@ function AnalyticsPage() {
 
   return (
     <main className="analytics-page">
-
-      {/* PAGE HEADER */}
 
       <div className="analytics-header">
         <div>
@@ -166,7 +206,7 @@ function AnalyticsPage() {
           >
             {Array.from(
               { length: 7 },
-              (_, index) => today.getFullYear() - 3 + index
+              (_, index) => todayYear - 3 + index
             ).map(year => (
               <option value={year} key={year}>
                 {year}
@@ -240,7 +280,7 @@ function AnalyticsPage() {
               return (
                 <div
                   className="analytics-habit-item"
-                  key={`${habit.name}-${index}`}
+                  key={habit.id ?? `${habit.name}-${index}`}
                 >
 
                   <div className="analytics-habit-info">

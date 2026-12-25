@@ -1,8 +1,9 @@
+
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-import { login, logout } from "./authSlice";
+import { login } from "./authSlice";
 import { setHabits } from "../habits/habitsSlice";
 
 import { loadUserHabits } from "../../app/localStorage";
@@ -28,20 +29,23 @@ function Auth() {
       ? "Medium"
       : "Strong";
 
+  const strengthColor = {
+    weak: "text-red-500",
+    medium: "text-yellow-500",
+    strong: "text-green-500"
+  };
+
   // Load selected user's habits and login
   function loadHabitsForUser(user) {
     const userHabits = loadUserHabits(user.email);
 
-    // Load habits into Redux
     dispatch(setHabits(userHabits));
 
-    // Save login session
     localStorage.setItem(
       "habitCurrentUser",
       JSON.stringify(user)
     );
 
-    // Update authentication state
     dispatch(login(user));
   }
 
@@ -66,13 +70,11 @@ function Auth() {
       return;
     }
 
-    // Confirm password validation
     if (isRegister && password !== confirmPassword) {
       alert("Passwords do not match!");
       return;
     }
 
-    // Get registered users safely
     let users = [];
 
     try {
@@ -150,7 +152,6 @@ function Auth() {
     setShowPassword(false);
     setShowConfirmPassword(false);
 
-    // Navigate to dashboard
     navigate("/dashboard");
   }
 
@@ -165,21 +166,34 @@ function Auth() {
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
+    <main className="auth-container flex min-h-screen w-full items-center justify-center px-4 py-8">
 
-        <h1>Habit Tracker 🎯</h1>
+      <div className="auth-card w-full max-w-md space-y-5 rounded-2xl p-6 shadow-xl sm:p-8">
 
-        <p>Build better habits, one day at a time.</p>
+        {/* Heading */}
+        <header className="space-y-2 text-center">
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            Habit Tracker 🎯
+          </h1>
 
-        <h2>
+          <p className="text-sm">
+            Build better habits, one day at a time.
+          </p>
+        </header>
+
+        <h2 className="text-center text-xl font-semibold">
           {isRegister ? "Create Account" : "Welcome Back"}
         </h2>
 
-        <form onSubmit={handleSubmit}>
+        {/* Authentication Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4"
+        >
 
           {isRegister && (
             <input
+              className="w-full min-w-0 rounded-lg px-4 py-3"
               type="text"
               placeholder="Your Name"
               value={name}
@@ -189,6 +203,7 @@ function Auth() {
           )}
 
           <input
+            className="w-full min-w-0 rounded-lg px-4 py-3"
             type="email"
             placeholder="Email Address"
             value={email}
@@ -196,8 +211,11 @@ function Auth() {
             required
           />
 
-          <div className="password-field">
+          {/* Password */}
+          <div className="password-field flex w-full items-center gap-2">
+
             <input
+              className="min-w-0 flex-1 rounded-lg px-4 py-3"
               type={showPassword ? "text" : "password"}
               placeholder="Password (minimum 8 characters)"
               value={password}
@@ -207,22 +225,32 @@ function Auth() {
             />
 
             <button
+              className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium"
               type="button"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? "Hide" : "Show"}
             </button>
+
           </div>
 
+          {/* Password Strength */}
           {isRegister && password.length > 0 && (
-            <p className={`password-strength ${passwordStrength.toLowerCase()}`}>
+            <p
+              className={`text-sm font-medium ${
+                strengthColor[passwordStrength.toLowerCase()]
+              }`}
+            >
               Password Strength: {passwordStrength}
             </p>
           )}
 
+          {/* Confirm Password */}
           {isRegister && (
-            <div className="password-field">
+            <div className="password-field flex w-full items-center gap-2">
+
               <input
+                className="min-w-0 flex-1 rounded-lg px-4 py-3"
                 type={showConfirmPassword ? "text" : "password"}
                 placeholder="Confirm Password"
                 value={confirmPassword}
@@ -231,6 +259,7 @@ function Auth() {
               />
 
               <button
+                className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium"
                 type="button"
                 onClick={() =>
                   setShowConfirmPassword(!showConfirmPassword)
@@ -238,31 +267,41 @@ function Auth() {
               >
                 {showConfirmPassword ? "Hide" : "Show"}
               </button>
+
             </div>
           )}
 
-          <button type="submit">
+          {/* Submit */}
+          <button
+            className="w-full rounded-lg px-5 py-3 font-semibold transition hover:opacity-90 active:scale-95"
+            type="submit"
+          >
             {isRegister ? "Register" : "Login"}
           </button>
 
         </form>
 
-        <p>
-          {isRegister
-            ? "Already have an account?"
-            : "New user?"}
+        {/* Switch Login / Register */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-center text-sm">
+
+          <p>
+            {isRegister
+              ? "Already have an account?"
+              : "New user?"}
+          </p>
 
           <button
             type="button"
-            className="switch-btn"
+            className="switch-btn font-semibold underline underline-offset-4"
             onClick={switchMode}
           >
             {isRegister ? "Login" : "Register"}
           </button>
-        </p>
+
+        </div>
 
       </div>
-    </div>
+    </main>
   );
 }
 

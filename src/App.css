@@ -3,6 +3,35 @@
    1. GLOBAL APP STYLING
 ===================================== */
 
+:root {
+  --app-bg: #f4f5fb;
+  --card-bg: #ffffff;
+  --section-bg: #fafaff;
+  --text-color: #252541;
+  --heading-color: #292957;
+  --muted-color: #55556b;
+  --border-color: #dddddd;
+  --input-bg: #ffffff;
+  --input-text: #252541;
+  --progress-bg: #e5e7eb;
+  --primary: #4f46e5;
+  --primary-light: #818cf8;
+  --primary-dark: #4338ca;
+}
+
+body[data-theme="dark"] {
+  --app-bg: #171725;
+  --card-bg: #252538;
+  --section-bg: #303047;
+  --text-color: #f1f1f5;
+  --heading-color: #eeeeff;
+  --muted-color: #cbd5e1;
+  --border-color: #48485e;
+  --input-bg: #303047;
+  --input-text: #ffffff;
+  --progress-bg: #45455c;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -15,18 +44,21 @@ body,
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-height: 100%;
+  background: var(--app-bg);
+  color: var(--text-color);
 }
 
 body {
   font-family: Arial, sans-serif;
-  background: #f4f5fb;
-  color: #252541;
   overflow-x: hidden;
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font-family: inherit;
   max-width: 100%;
 }
@@ -38,12 +70,31 @@ button {
   cursor: pointer;
   font-size: 14px;
   font-weight: bold;
-  transition: 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   transform: translateY(-2px);
   opacity: 0.9;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input,
+select,
+textarea {
+  background: var(--input-bg);
+  color: var(--input-text);
+  border: 1px solid var(--border-color);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted-color);
+  opacity: 1;
 }
 
 /* =====================================
@@ -55,6 +106,8 @@ button:hover {
   max-width: 1150px;
   margin: auto;
   padding: 30px 20px;
+  background: var(--app-bg);
+  color: var(--text-color);
 }
 
 /* =====================================
@@ -62,6 +115,7 @@ button:hover {
 ===================================== */
 
 .header {
+  width: 100%;
   text-align: center;
   background: linear-gradient(135deg, #4f46e5, #818cf8);
   color: white;
@@ -71,20 +125,18 @@ button:hover {
   box-shadow: 0 5px 20px rgba(79, 70, 229, 0.2);
 }
 
-.header h1 {
-  font-size: 32px;
-  margin-bottom: 10px;
-}
-
-.header p {
-  margin: 8px 0;
-  font-size: 15px;
-}
-
 .header .delete-btn {
   margin-top: 12px;
   background: white;
   color: #4f46e5;
+}
+
+.header-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* =====================================
@@ -93,22 +145,38 @@ button:hover {
 
 .dashboard,
 .form-card,
-.habits-section {
-  background: white;
-  padding: 25px;
-  margin-bottom: 25px;
+.habits-section,
+.analytics-page,
+.analytics-card,
+.weekly-chart,
+.comparison-card,
+.daily-summary,
+.heatmap-card,
+.auth-card {
+  background: var(--card-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
   border-radius: 16px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+.dashboard,
+.form-card,
+.habits-section {
+  padding: 25px;
+  margin-bottom: 25px;
 }
 
 .dashboard h2,
 .form-card h2,
 .habits-section h2 {
   margin-bottom: 20px;
-  color: #292957;
+  color: var(--heading-color);
 }
 
-/* Dashboard statistics */
+/* =====================================
+   5. DASHBOARD STATISTICS
+===================================== */
 
 .stats-grid,
 .dashboard-stats {
@@ -119,39 +187,39 @@ button:hover {
 
 .stat-card,
 .dashboard-stats > div {
-  background: #f1f0ff;
-  padding: 22px 12px;
-  border-radius: 13px;
-  text-align: center;
-  border: 1px solid #e4e2ff;
   min-width: 0;
+  padding: 22px 12px;
+  text-align: center;
+  background: var(--section-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
 }
 
 .stat-card h3,
 .dashboard-stats h3 {
-  font-size: 14px;
-  color: #68678a;
   margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted-color);
 }
 
 .stat-card p,
 .dashboard-stats p {
   font-size: 28px;
   font-weight: bold;
-  color: #4f46e5;
+  color: #6366f1;
 }
 
 /* =====================================
-   5. PROGRESS BAR
+   6. PROGRESS BAR
 ===================================== */
 
 .progress-track {
   width: 100%;
   height: 13px;
-  background: #e5e7eb;
+  margin-top: 22px;
+  background: var(--progress-bg);
   border-radius: 20px;
   overflow: hidden;
-  margin-top: 22px;
 }
 
 .progress-fill {
@@ -162,7 +230,7 @@ button:hover {
 }
 
 /* =====================================
-   6. ADD / EDIT FORM
+   7. ADD / EDIT FORM
 ===================================== */
 
 .form-card form,
@@ -177,7 +245,7 @@ button:hover {
   width: 100%;
   min-width: 0;
   padding: 13px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 9px;
   font-size: 15px;
   outline: none;
@@ -190,7 +258,7 @@ button:hover {
 }
 
 /* =====================================
-   7. BUTTON COLORS
+   8. BUTTON COLORS
 ===================================== */
 
 .add-btn,
@@ -232,7 +300,7 @@ button:hover {
 }
 
 /* =====================================
-   8. HABIT CARDS
+   9. HABIT CARDS
 ===================================== */
 
 .habits-grid {
@@ -247,12 +315,13 @@ button:hover {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  background: #fafaff;
   padding: 23px;
+  background: var(--section-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
   border-radius: 15px;
-  border: 1px solid #e7e7f5;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
-  transition: 0.25s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
   overflow: hidden;
 }
 
@@ -262,20 +331,20 @@ button:hover {
 }
 
 .habit-card h3 {
-  color: #33336b;
+  color: var(--heading-color);
   font-size: 21px;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
 
 .habit-card > p {
-  color: #777;
+  color: var(--muted-color);
   margin-bottom: 18px;
   overflow-wrap: anywhere;
 }
 
 /* =====================================
-   9. COMPLETED / PENDING
+   10. COMPLETED / PENDING
 ===================================== */
 
 .completed,
@@ -297,8 +366,22 @@ button:hover {
   color: #92400e;
 }
 
+body[data-theme="dark"] .habit-card span.completed {
+  background: #166534;
+  color: #ffffff;
+  padding: 12px 22px;
+  border-radius: 30px;
+}
+
+body[data-theme="dark"] .habit-card span.pending {
+  background: #92400e;
+  color: #ffffff;
+  padding: 12px 22px;
+  border-radius: 30px;
+}
+
 /* =====================================
-   10. HABIT ACTION BUTTONS
+   11. HABIT ACTION BUTTONS
 ===================================== */
 
 .button-group {
@@ -326,24 +409,25 @@ button:hover {
 }
 
 /* =====================================
-   11. STREAK INFORMATION
+   12. STREAK INFORMATION
 ===================================== */
 
 .streak-info {
-  background: #f1f0ff;
-  padding: 12px;
-  border-radius: 10px;
   margin-top: 18px;
+  padding: 12px;
+  background: var(--section-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
 }
 
 .streak-info p {
-  font-size: 14px;
   margin: 7px 0;
-  color: #444477;
+  font-size: 14px;
+  color: var(--muted-color);
 }
 
 /* =====================================
-   12. ACHIEVEMENTS
+   13. ACHIEVEMENTS
 ===================================== */
 
 .achievements {
@@ -352,27 +436,27 @@ button:hover {
 
 .achievements h4 {
   margin-bottom: 12px;
-  color: #45456e;
+  color: var(--heading-color);
 }
 
 .achievements p {
   font-size: 13px;
-  color: #888;
+  color: var(--muted-color);
 }
 
 .achievement-badge {
   display: inline-block;
+  margin: 4px;
+  padding: 8px 12px;
   background: #ede9fe;
   color: #5b21b6;
-  padding: 8px 12px;
   border-radius: 20px;
   font-size: 12px;
   font-weight: bold;
-  margin: 4px;
 }
 
 /* =====================================
-   13. CALENDAR
+   14. CALENDAR
 ===================================== */
 
 .calendar-section {
@@ -380,13 +464,14 @@ button:hover {
   min-width: 0;
   margin-top: 20px;
   padding: 15px;
-  background: #f8f7ff;
+  background: var(--section-bg);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
 }
 
 .calendar-section h4 {
   margin-bottom: 12px;
-  color: #44318d;
+  color: var(--heading-color);
 }
 
 .habit-calendar {
@@ -401,20 +486,21 @@ button:hover {
   justify-content: space-between;
   align-items: center;
   gap: 5px;
-  margin-bottom: 15px;
+  margin-bottom: 12px;
 }
 
 .calendar-header button {
+  flex-shrink: 0;
   padding: 6px 12px;
-  border-radius: 6px;
   background: #6c4ccf;
   color: white;
-  flex-shrink: 0;
+  border-radius: 6px;
 }
 
 .calendar-header h3 {
   font-size: 16px;
   text-align: center;
+  color: var(--heading-color);
 }
 
 .calendar-grid {
@@ -425,24 +511,25 @@ button:hover {
   text-align: center;
 }
 
-.calendar-grid > * {
-  min-width: 0;
-}
-
 .calendar-day-name {
+  padding: 5px 0;
   font-size: 12px;
   font-weight: bold;
-  color: #777;
-  padding: 5px 0;
+  color: var(--muted-color);
 }
 
 .calendar-date {
   width: 100%;
-  padding: 8px 2px;
-  border-radius: 7px;
+  height: 36px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   background: #e9e9ef;
-  font-size: 13px;
   color: #333;
+  border-radius: 7px;
+  font-size: 12px;
   text-align: center;
   overflow: hidden;
 }
@@ -473,22 +560,22 @@ button:hover {
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
   justify-content: center;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 12px;
   font-size: 11px;
 }
 
 .calendar-summary {
-  margin-top: 14px;
+  margin-top: 12px;
   font-size: 13px;
   text-align: center;
-  color: #555;
+  color: var(--muted-color);
   overflow-wrap: anywhere;
 }
 
 /* =====================================
-   14. COMPLETION CELEBRATION
+   15. COMPLETION CELEBRATION
 ===================================== */
 
 .completion-message {
@@ -496,19 +583,32 @@ button:hover {
   padding: 25px;
   text-align: center;
   background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-  border-radius: 14px;
   border: 1px solid #86efac;
+  border-radius: 14px;
   animation: celebration 0.5s ease;
 }
 
 .completion-message h2 {
-  color: #15803d;
   margin-bottom: 10px;
+  color: #15803d;
 }
 
 .completion-message p {
-  color: #166534;
   margin: 6px;
+  color: #166534;
+}
+
+body[data-theme="dark"] .completion-message {
+  background: #234b3b;
+  border-color: #4ade80;
+}
+
+body[data-theme="dark"] .completion-message h2 {
+  color: #86efac;
+}
+
+body[data-theme="dark"] .completion-message p {
+  color: #ffffff;
 }
 
 @keyframes celebration {
@@ -524,7 +624,7 @@ button:hover {
 }
 
 /* =====================================
-   15. LOGIN / AUTHENTICATION
+   16. LOGIN / AUTHENTICATION
 ===================================== */
 
 .auth-container {
@@ -539,9 +639,6 @@ button:hover {
   width: 100%;
   max-width: 420px;
   padding: 30px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   text-align: center;
 }
 
@@ -551,6 +648,7 @@ button:hover {
 
 .auth-card h2 {
   margin: 20px 0 15px;
+  color: var(--heading-color);
 }
 
 .auth-card form {
@@ -564,7 +662,7 @@ button:hover {
   width: 100%;
   min-width: 0;
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   font-size: 15px;
   outline: none;
@@ -575,9 +673,9 @@ button:hover {
 }
 
 .auth-card form button {
+  padding: 13px;
   background: #4f46e5;
   color: white;
-  padding: 13px;
   border-radius: 8px;
   font-size: 15px;
 }
@@ -587,18 +685,16 @@ button:hover {
 }
 
 .switch-btn {
+  margin-left: 5px;
   background: transparent;
   color: #4f46e5;
-  margin-left: 5px;
   font-weight: bold;
 }
 
-/* Password field */
-
 .password-field {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
 }
 
 .password-field input {
@@ -607,16 +703,14 @@ button:hover {
 }
 
 .password-field button {
-  padding: 10px 15px;
   flex-shrink: 0;
+  padding: 10px 15px;
 }
 
-/* Password strength */
-
 .password-strength {
+  margin: 5px 0 12px;
   font-size: 13px;
   font-weight: bold;
-  margin: 5px 0 12px;
 }
 
 .password-strength.weak {
@@ -666,7 +760,7 @@ button:hover {
 }
 
 /* =====================================
-   16. NAVIGATION
+   17. NAVIGATION
 ===================================== */
 
 .navigation {
@@ -681,8 +775,8 @@ button:hover {
   text-decoration: none;
   padding: 10px 18px;
   border-radius: 8px;
-  color: #444;
-  background: #f0f0f0;
+  color: var(--text-color);
+  background: var(--section-bg);
   font-weight: bold;
 }
 
@@ -695,24 +789,28 @@ button:hover {
   color: white;
 }
 
+body[data-theme="dark"] .nav-link:not(.active) {
+  color: #f1f5f9;
+}
+
 /* =====================================
-   17. SEARCH AND FILTER
+   18. SEARCH AND FILTER
 ===================================== */
 
 .habit-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 20px 0;
-  flex-wrap: wrap;
 }
 
 .habit-controls input,
 .habit-controls select {
+  min-width: 0;
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   font-size: 14px;
-  min-width: 0;
 }
 
 .habit-controls input {
@@ -721,46 +819,44 @@ button:hover {
 }
 
 .habit-controls select {
-  background: white;
+  background: var(--input-bg);
+  color: var(--input-text);
   cursor: pointer;
 }
 
 .no-habits {
-  text-align: center;
   padding: 25px;
-  color: #777;
+  text-align: center;
+  color: var(--muted-color);
 }
 
 /* =====================================
-   18. ANALYTICS PAGE
+   19. ANALYTICS PAGE
 ===================================== */
 
 .analytics-page {
-  background: white;
+  min-width: 0;
   padding: 25px;
   margin-bottom: 25px;
-  border-radius: 16px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
-  min-width: 0;
 }
 
 .analytics-page h1 {
-  color: #292957;
   margin-bottom: 20px;
+  color: var(--heading-color);
 }
 
 .analytics-section {
-  background: #fafaff;
+  min-width: 0;
   padding: 22px;
   margin: 22px 0;
+  background: var(--section-bg);
+  border: 1px solid var(--border-color);
   border-radius: 14px;
-  border: 1px solid #e7e7f5;
-  min-width: 0;
 }
 
 .analytics-section h2 {
-  color: #292957;
   margin-bottom: 18px;
+  color: var(--heading-color);
 }
 
 .analytics-controls {
@@ -775,25 +871,29 @@ button:hover {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  color: var(--text-color);
   font-weight: 600;
 }
 
 .analytics-controls select {
   padding: 10px;
-  border: 1px solid #ddd;
+  background: var(--input-bg);
+  color: var(--input-text);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
 }
 
 .analytics-habit {
   padding: 15px;
   margin: 12px 0;
-  background: white;
+  background: var(--section-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  border: 1px solid #e7e7f5;
 }
 
 /* =====================================
-   19. ANALYTICS CARDS
+   20. ANALYTICS CARDS
 ===================================== */
 
 .analytics-card,
@@ -801,12 +901,9 @@ button:hover {
 .comparison-card,
 .daily-summary,
 .heatmap-card {
-  background: white;
+  min-width: 0;
   padding: 25px;
   margin: 25px 0;
-  border-radius: 16px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-  min-width: 0;
 }
 
 .analytics-card h2,
@@ -814,14 +911,14 @@ button:hover {
 .heatmap-card h2,
 .daily-summary h2,
 .comparison-card h2 {
-  color: #44318d;
   margin-bottom: 15px;
+  color: var(--heading-color);
 }
 
 .analytics-card > p,
 .weekly-chart > p,
 .heatmap-card > p {
-  color: #777;
+  color: var(--muted-color);
 }
 
 .analytics-stats,
@@ -845,16 +942,14 @@ button:hover {
 .analytics-stats p,
 .comparison-stats p,
 .daily-summary-stats p {
-  color: #777;
+  color: var(--muted-color);
   font-size: 14px;
 }
-
-/* Analytics progress */
 
 .analytics-bar,
 .daily-summary-bar {
   height: 14px;
-  background: #e9e5f5;
+  background: var(--progress-bg);
   border-radius: 20px;
   overflow: hidden;
 }
@@ -872,11 +967,11 @@ button:hover {
   margin-top: 15px;
   text-align: center;
   font-size: 14px;
-  color: #555;
+  color: var(--muted-color);
 }
 
 /* =====================================
-   20. WEEKLY CHART
+   21. WEEKLY CHART
 ===================================== */
 
 .chart-bars {
@@ -891,11 +986,11 @@ button:hover {
 .chart-column {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 100%;
   gap: 8px;
 }
 
@@ -925,17 +1020,17 @@ button:hover {
 
 .chart-day {
   font-size: 12px;
-  color: #555;
+  color: var(--muted-color);
 }
 
 /* =====================================
-   21. COMPARISON
+   22. COMPARISON
 ===================================== */
 
 .comparison-result {
-  text-align: center;
   padding: 15px;
-  background: #f4f0ff;
+  text-align: center;
+  background: var(--section-bg);
   border-radius: 12px;
 }
 
@@ -945,13 +1040,12 @@ button:hover {
 }
 
 .comparison-result p {
-  color: #555;
   margin-top: 8px;
+  color: var(--muted-color);
 }
 
-
 /* =====================================
-   22. MONTHLY HEATMAP
+   23. MONTHLY HEATMAP
 ===================================== */
 
 .heatmap-grid {
@@ -962,11 +1056,11 @@ button:hover {
 }
 
 .heatmap-weekday {
+  padding: 8px 0;
   text-align: center;
   font-size: 12px;
   font-weight: bold;
   color: var(--muted-color);
-  padding: 8px 0;
 }
 
 .heatmap-empty {
@@ -984,7 +1078,7 @@ button:hover {
   font-size: 13px;
   font-weight: bold;
   transition: transform 0.2s ease;
-  color: #252541 !important;
+  color: #252541;
 }
 
 .heatmap-day:hover {
@@ -1017,36 +1111,36 @@ button:hover {
 
 .level-0 {
   background: #eeeaf5;
-  color: #252541 !important;
+  color: #252541;
 }
 
 .level-1 {
   background: #ddd6fe;
-  color: #252541 !important;
+  color: #252541;
 }
 
 .level-2 {
   background: #a78bfa;
-  color: #252541 !important;
+  color: #252541;
 }
 
 .level-3 {
   background: #8b5cf6;
-  color: white !important;
+  color: white;
 }
 
 .level-4 {
   background: #5b21b6;
-  color: white !important;
+  color: white;
 }
 
 .heatmap-cell.heatmap-active {
   background: #86efac;
-  color: #14532d !important;
+  color: #14532d;
 }
 
 /* =====================================
-   23. HEATMAP NAVIGATION
+   24. HEATMAP NAVIGATION
 ===================================== */
 
 .heatmap-navigation {
@@ -1063,9 +1157,9 @@ button:hover {
 }
 
 .heatmap-navigation button {
+  padding: 8px 14px;
   background: #6c4ccf;
   color: white;
-  padding: 8px 14px;
   border-radius: 7px;
 }
 
@@ -1075,17 +1169,405 @@ button:hover {
 }
 
 /* =====================================
-   24. ERROR MESSAGE
+   25. DARK MODE HEATMAP
 ===================================== */
 
-.error-message {
-  color: #d93025;
-  font-size: 14px;
-  margin: 6px 0 10px;
+body[data-theme="dark"] .heatmap-card .heatmap-weekday,
+body[data-theme="dark"] .heatmap-card .heatmap-message,
+body[data-theme="dark"] .heatmap-card .heatmap-legend {
+  color: #cbd5e1;
+}
+
+body[data-theme="dark"] .heatmap-card .heatmap-day,
+body[data-theme="dark"] .heatmap-card .heatmap-cell {
+  color: #252541;
+}
+
+body[data-theme="dark"] .heatmap-card .level-3,
+body[data-theme="dark"] .heatmap-card .level-4 {
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .heatmap-card .heatmap-cell.heatmap-active {
+  color: #14532d;
 }
 
 /* =====================================
-   25. TABLET RESPONSIVENESS
+   26. DARK MODE TEXT
+===================================== */
+
+body[data-theme="dark"] {
+  color: #f1f5f9;
+}
+
+body[data-theme="dark"] h1,
+body[data-theme="dark"] h2,
+body[data-theme="dark"] h3,
+body[data-theme="dark"] h4 {
+  color: #f1f5ff;
+}
+
+body[data-theme="dark"] p,
+body[data-theme="dark"] label,
+body[data-theme="dark"] li {
+  color: #e2e8f0;
+}
+
+body[data-theme="dark"] .dashboard h2,
+body[data-theme="dark"] .form-card h2,
+body[data-theme="dark"] .habits-section h2,
+body[data-theme="dark"] .analytics-page h1,
+body[data-theme="dark"] .analytics-section h2 {
+  color: #f1f5ff;
+}
+
+body[data-theme="dark"] .habit-card h3 {
+  color: #f8fafc;
+}
+
+body[data-theme="dark"] .habit-card > p,
+body[data-theme="dark"] .achievements p,
+body[data-theme="dark"] .no-habits {
+  color: #cbd5e1;
+}
+
+body[data-theme="dark"] .stat-card h3,
+body[data-theme="dark"] .dashboard-stats h3 {
+  color: #e2e8f0;
+}
+
+body[data-theme="dark"] .stat-card p,
+body[data-theme="dark"] .dashboard-stats p {
+  color: #a5b4fc;
+}
+
+body[data-theme="dark"] .stat-card:nth-child(2) p {
+  color: #86efac;
+}
+
+body[data-theme="dark"] .stat-card:nth-child(3) p {
+  color: #fcd34d;
+}
+
+body[data-theme="dark"] .stat-card:nth-child(4) p {
+  color: #93c5fd;
+}
+
+body[data-theme="dark"] .streak-info p,
+body[data-theme="dark"] .achievements h4 {
+  color: #e2e8f0;
+}
+
+body[data-theme="dark"] .analytics-page h1,
+body[data-theme="dark"] .analytics-page h2,
+body[data-theme="dark"] .analytics-page h3,
+body[data-theme="dark"] .analytics-page h4,
+body[data-theme="dark"] .analytics-card h2,
+body[data-theme="dark"] .weekly-chart h2,
+body[data-theme="dark"] .comparison-card h2,
+body[data-theme="dark"] .daily-summary h2,
+body[data-theme="dark"] .heatmap-card h2 {
+  color: #f1f5ff;
+}
+
+body[data-theme="dark"] .analytics-card p,
+body[data-theme="dark"] .weekly-chart p,
+body[data-theme="dark"] .comparison-card p,
+body[data-theme="dark"] .daily-summary p,
+body[data-theme="dark"] .heatmap-card p,
+body[data-theme="dark"] .analytics-controls label,
+body[data-theme="dark"] .analytics-stats p,
+body[data-theme="dark"] .comparison-stats p,
+body[data-theme="dark"] .daily-summary-stats p {
+  color: #cbd5e1;
+}
+
+body[data-theme="dark"] .analytics-stats h3,
+body[data-theme="dark"] .comparison-stats h3,
+body[data-theme="dark"] .daily-summary-stats h3,
+body[data-theme="dark"] .chart-count,
+body[data-theme="dark"] .comparison-result h3 {
+  color: #c4b5fd;
+}
+
+body[data-theme="dark"] .chart-day {
+  color: #e2e8f0;
+}
+
+body[data-theme="dark"] .calendar-day-name,
+body[data-theme="dark"] .calendar-summary {
+  color: #cbd5e1;
+}
+
+body[data-theme="dark"] .calendar-header h3,
+body[data-theme="dark"] .calendar-section h4 {
+  color: #f1f5ff;
+}
+
+body[data-theme="dark"] .auth-card h1,
+body[data-theme="dark"] .auth-card h2 {
+  color: #f1f5ff;
+}
+
+/* =====================================
+   27. DARK MODE INPUTS
+===================================== */
+
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea {
+  color: #ffffff;
+  background: #303047;
+  border-color: #48485e;
+}
+
+body[data-theme="dark"] input::placeholder,
+body[data-theme="dark"] textarea::placeholder {
+  color: #cbd5e1;
+  opacity: 1;
+}
+
+body[data-theme="dark"] select option {
+  background: #303047;
+  color: #ffffff;
+}
+
+/* =====================================
+   28. THEME TOGGLE
+===================================== */
+
+.theme-toggle {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.theme-toggle:hover {
+  opacity: 0.85;
+}
+
+/* =====================================
+   29. TOAST NOTIFICATIONS
+===================================== */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  top: auto;
+  left: auto;
+  width: fit-content;
+  max-width: min(320px, calc(100vw - 40px));
+  height: auto;
+  min-height: 0;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #3b7149;
+  color: white;
+  font-size: 14px;
+  text-align: center;
+  z-index: 9999;
+}
+
+.toast-success {
+  background: #3b7155;
+  color: white;
+}
+
+.toast-error {
+  background: #dc2626;
+}
+
+.toast-warning {
+  background: #d97706;
+}
+
+@keyframes toastAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =====================================
+   30. LOADING SPINNER
+===================================== */
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  padding: 40px;
+  color: var(--text-color);
+}
+
+.loading-spinner {
+  width: 45px;
+  height: 45px;
+  border: 5px solid var(--border-color);
+  border-top: 5px solid #7c3aed;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =====================================
+   31. ERROR MESSAGE
+===================================== */
+
+.error-message {
+  margin: 6px 0 10px;
+  color: #d93025;
+  font-size: 14px;
+}
+
+/* =====================================
+   32. CONFIRMATION MODAL
+===================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.65);
+  animation: fadeIn 0.25s ease-in-out;
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px;
+  background: var(--card-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+  animation: modalZoom 0.3s ease-out;
+}
+
+.confirm-modal h2 {
+  margin-bottom: 12px;
+}
+
+.confirm-modal p {
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.modal-buttons button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cancel-modal-btn {
+  background: #64748b;
+  color: white;
+}
+
+.confirm-delete-btn {
+  background: #dc2626;
+  color: white;
+}
+
+body[data-theme="dark"] .confirm-modal {
+  background: #252b3a;
+  color: #ffffff;
+}
+
+.cancel-modal-btn,
+.confirm-delete-btn {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.cancel-modal-btn:hover,
+.confirm-delete-btn:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.cancel-modal-btn:active,
+.confirm-delete-btn:active {
+  transform: scale(0.96);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalZoom {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =====================================
+   33. SMOOTH THEME TRANSITIONS
+===================================== */
+
+.dashboard,
+.form-card,
+.habits-section,
+.analytics-page,
+.analytics-section,
+.analytics-card,
+.weekly-chart,
+.daily-summary,
+.comparison-card,
+.heatmap-card,
+.habit-card,
+.auth-card,
+.calendar-section,
+.streak-info,
+.stat-card {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+/* =====================================
+   34. TABLET RESPONSIVENESS
 ===================================== */
 
 @media (max-width: 700px) {
@@ -1096,10 +1578,6 @@ button:hover {
 
   .app-container {
     padding: 15px;
-  }
-
-  .header h1 {
-    font-size: 25px;
   }
 
   .dashboard,
@@ -1122,7 +1600,7 @@ button:hover {
 }
 
 /* =====================================
-   26. MOBILE RESPONSIVENESS
+   35. MOBILE RESPONSIVENESS
 ===================================== */
 
 @media (max-width: 480px) {
@@ -1132,16 +1610,8 @@ button:hover {
   }
 
   .header {
-    padding: 25px 12px;
-    border-radius: 13px;
-  }
-
-  .header h1 {
-    font-size: 23px;
-  }
-
-  .header p {
-    font-size: 13px;
+    padding: 25px 14px;
+    border-radius: 14px;
   }
 
   .dashboard,
@@ -1206,14 +1676,17 @@ button:hover {
   }
 
   .calendar-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 3px;
   }
 
-  .calendar-date,
-  .calendar-day-name {
-    padding: 7px 0;
+  .calendar-date {
+    height: 32px;
     font-size: 11px;
+  }
+
+  .calendar-day-name {
+    padding: 5px 0;
+    font-size: 10px;
   }
 
   .calendar-header h3 {
@@ -1324,13 +1797,34 @@ button:hover {
   }
 
   .achievement-badge {
-    font-size: 11px;
     padding: 7px 9px;
+    font-size: 11px;
+  }
+
+  .toast {
+    left: 50%;
+    right: auto;
+    bottom: 15px;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+  }
+
+  .confirm-modal {
+    max-width: 100%;
+    padding: 22px;
+  }
+
+  .modal-buttons {
+    flex-direction: column;
+  }
+
+  .modal-buttons button {
+    width: 100%;
   }
 }
 
 /* =====================================
-   27. EXTRA SMALL MOBILE SCREENS
+   36. EXTRA SMALL MOBILE SCREENS
 ===================================== */
 
 @media (max-width: 350px) {
@@ -1353,711 +1847,44 @@ button:hover {
 
   .button-group button,
   .button-group a {
-    font-size: 11px;
     padding: 9px 2px;
+    font-size: 11px;
   }
 
   .calendar-grid {
     gap: 2px;
   }
 
-  .calendar-date,
-  .calendar-day-name {
+  .calendar-date {
+    height: 29px;
     font-size: 10px;
   }
+
+  .calendar-day-name {
+    font-size: 9px;
+  }
 }
 
 /* =====================================
-   28. DARK MODE TOGGLE
+   37. ACCESSIBILITY
 ===================================== */
 
-.theme-toggle {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  background: #6c63ff;
-  color: white;
-  cursor: pointer;
-  font-weight: bold;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 3px;
 }
-
-.theme-toggle:hover {
-  opacity: 0.85;
-}
-
-.header-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* =====================================
-   29. COMPLETE LIGHT AND DARK THEME
-===================================== */
-
-:root {
-  --app-bg: #f4f5fb;
-  --card-bg: #ffffff;
-  --section-bg: #fafaff;
-  --text-color: #252541;
-  --heading-color: #292957;
-  --muted-color: #55556b;
-  --border-color: #dddddd;
-  --input-bg: #ffffff;
-  --input-text: #252541;
-  --progress-bg: #e5e7eb;
-}
-
-body[data-theme="dark"] {
-  --app-bg: #171725;
-  --card-bg: #252538;
-  --section-bg: #303047;
-  --text-color: #f1f1f5;
-  --heading-color: #eeeeff;
-  --muted-color: #d0d0e0;
-  --border-color: #48485e;
-  --input-bg: #303047;
-  --input-text: #ffffff;
-  --progress-bg: #45455c;
-}
-
-/* GLOBAL */
-
-html,
-body,
-#root {
-  min-height: 100%;
-  background: var(--app-bg);
-  color: var(--text-color);
-}
-
-body {
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-.app-container {
-  background: var(--app-bg);
-  color: var(--text-color);
-}
-
-/* MAIN SECTIONS */
-
-.dashboard,
-.form-card,
-.habits-section,
-.analytics-page,
-.analytics-card,
-.weekly-chart,
-.comparison-card,
-.daily-summary,
-.heatmap-card,
-.auth-card {
-  background: var(--card-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
-}
-
-/* INNER SECTIONS */
-
-.analytics-section,
-.habit-card,
-.calendar-section,
-.streak-info,
-.stat-card,
-.dashboard-stats > div,
-.analytics-habit {
-  background: var(--section-bg);
-  color: var(--text-color);
-  border-color: var(--border-color);
-}
-
-/* ANALYTICS TEXT */
-
-.analytics-page h1,
-.analytics-page h2,
-.analytics-page h3,
-.analytics-page h4,
-.analytics-page p,
-.analytics-page span,
-.analytics-page label,
-.daily-summary *,
-.weekly-chart *,
-.comparison-card *,
-.heatmap-card *,
-.analytics-card * {
-  color: var(--text-color);
-  opacity: 1;
-}
-
-/* HEATMAP TEXT OVERRIDE */
-
-.heatmap-card .heatmap-weekday,
-.heatmap-card .heatmap-message,
-.heatmap-card .heatmap-legend {
-  color: var(--muted-color) !important;
-}
-
-.heatmap-card .heatmap-day,
-.heatmap-card .heatmap-cell {
-  color: #252541 !important;
-}
-
-.heatmap-card .level-3,
-.heatmap-card .level-4 {
-  color: #ffffff !important;
-}
-
-.heatmap-card .heatmap-cell.heatmap-active {
-  color: #14532d !important;
-}
-
-/* HEADINGS */
-
-.dashboard h2,
-.analytics-page h1,
-.analytics-section h2,
-.daily-summary h2,
-.weekly-chart h2,
-.heatmap-card h2,
-.comparison-card h2 {
-  color: var(--heading-color);
-}
-
-/* MUTED TEXT */
-
-.analytics-card > p,
-.weekly-chart > p,
-.heatmap-card > p,
-.analytics-stats p,
-.comparison-stats p,
-.daily-summary-stats p,
-.calendar-summary {
-  color: var(--muted-color);
-}
-
-/* INPUTS */
-
-input,
-select,
-textarea {
-  background: var(--input-bg);
-  color: var(--input-text);
-  border: 1px solid var(--border-color);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted-color);
-  opacity: 1;
-}
-
-/* PROGRESS BARS */
-
-.progress-track,
-.analytics-bar,
-.daily-summary-bar {
-  background: var(--progress-bg);
-}
-
-/* NAVIGATION */
-
-.nav-link:not(.active) {
-  background: var(--section-bg);
-  color: var(--text-color);
-}
-
-/* CALENDAR */
-
-.calendar-day-name,
-.calendar-summary {
-  color: var(--muted-color);
-}
-
-/* SMOOTH TRANSITION */
-
-.dashboard,
-.analytics-page,
-.analytics-card,
-.weekly-chart,
-.daily-summary,
-.comparison-card,
-.heatmap-card,
-.habit-card,
-.auth-card {
-  transition:
-    background 0.3s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
-}
-
-/* =====================================
-   30. TOAST NOTIFICATIONS
-===================================== */
-
-.toast {
-  position: fixed;
-  bottom: 25px;
-  right: 25px;
-  z-index: 9999;
-  padding: 15px 22px;
-  border-radius: 10px;
-  color: white;
-  font-weight: bold;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-  animation: toastAppear 0.3s ease;
-}
-
-.toast-success {
-  background: #16a34a;
-}
-
-.toast-error {
-  background: #dc2626;
-}
-
-.toast-warning {
-  background: #d97706;
-}
-
-@keyframes toastAppear {
-  from {
-    opacity: 0;
-    transform: translateY(15px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 480px) {
-  .toast {
-    left: 12px;
-    right: 12px;
-    bottom: 15px;
-    text-align: center;
-  }
-}
-
-
-/* =====================================
-   DARK MODE TEXT VISIBILITY FIX
-===================================== */
-
-body[data-theme="dark"] {
-  color: #f1f5f9;
-}
-
-/* Main headings */
-body[data-theme="dark"] h1,
-body[data-theme="dark"] h2,
-body[data-theme="dark"] h3,
-body[data-theme="dark"] h4 {
-  color: #f1f5ff;
-}
-
-/* General text */
-body[data-theme="dark"] p,
-body[data-theme="dark"] label,
-body[data-theme="dark"] span,
-body[data-theme="dark"] li {
-  color: #e2e8f0;
-}
-
-/* Dashboard and habit cards */
-body[data-theme="dark"] .habit-card h3,
-body[data-theme="dark"] .dashboard h2,
-body[data-theme="dark"] .form-card h2,
-body[data-theme="dark"] .habits-section h2 {
-  color: #f8fafc;
-}
-
-body[data-theme="dark"] .habit-card > p,
-body[data-theme="dark"] .achievements p,
-body[data-theme="dark"] .no-habits {
-  color: #cbd5e1;
-}
-
-/* Statistics */
-body[data-theme="dark"] .stat-card h3,
-body[data-theme="dark"] .dashboard-stats h3 {
-  color: #e2e8f0;
-}
-
-body[data-theme="dark"] .stat-card p,
-body[data-theme="dark"] .dashboard-stats p {
-  color: #a5b4fc;
-}
-
-/* Streaks and achievements */
-body[data-theme="dark"] .streak-info p,
-body[data-theme="dark"] .achievements h4 {
-  color: #e2e8f0;
-}
-
-/* Analytics headings */
-body[data-theme="dark"] .analytics-page h1,
-body[data-theme="dark"] .analytics-page h2,
-body[data-theme="dark"] .analytics-page h3,
-body[data-theme="dark"] .analytics-page h4,
-body[data-theme="dark"] .analytics-card h2,
-body[data-theme="dark"] .weekly-chart h2,
-body[data-theme="dark"] .comparison-card h2,
-body[data-theme="dark"] .daily-summary h2,
-body[data-theme="dark"] .heatmap-card h2 {
-  color: #f1f5ff !important;
-}
-
-/* Analytics descriptions and labels */
-body[data-theme="dark"] .analytics-card p,
-body[data-theme="dark"] .weekly-chart p,
-body[data-theme="dark"] .comparison-card p,
-body[data-theme="dark"] .daily-summary p,
-body[data-theme="dark"] .heatmap-card p,
-body[data-theme="dark"] .analytics-controls label,
-body[data-theme="dark"] .analytics-stats p,
-body[data-theme="dark"] .comparison-stats p,
-body[data-theme="dark"] .daily-summary-stats p {
-  color: #cbd5e1 !important;
-}
-
-/* Analytics numbers */
-body[data-theme="dark"] .analytics-stats h3,
-body[data-theme="dark"] .comparison-stats h3,
-body[data-theme="dark"] .daily-summary-stats h3,
-body[data-theme="dark"] .chart-count,
-body[data-theme="dark"] .comparison-result h3 {
-  color: #c4b5fd !important;
-}
-
-/* Chart labels */
-body[data-theme="dark"] .chart-day {
-  color: #e2e8f0 !important;
-}
-
-/* Heatmap weekday labels */
-body[data-theme="dark"] .heatmap-weekday,
-body[data-theme="dark"] .heatmap-message,
-body[data-theme="dark"] .heatmap-legend {
-  color: #cbd5e1 !important;
-}
-
-/* Heatmap date numbers */
-body[data-theme="dark"] .heatmap-day,
-body[data-theme="dark"] .heatmap-cell {
-  color: #252541 !important;
-  opacity: 1 !important;
-}
-
-/* Darker heatmap backgrounds need white text */
-body[data-theme="dark"] .heatmap-card .level-3,
-body[data-theme="dark"] .heatmap-card .level-4 {
-  color: #ffffff !important;
-}
-
-/* Active heatmap date */
-body[data-theme="dark"] .heatmap-cell.heatmap-active {
-  color: #14532d !important;
-}
-
-/* Calendar */
-body[data-theme="dark"] .calendar-day-name,
-body[data-theme="dark"] .calendar-summary {
-  color: #cbd5e1;
-}
-
-body[data-theme="dark"] .calendar-header h3,
-body[data-theme="dark"] .calendar-section h4 {
-  color: #f1f5ff;
-}
-
-/* Navigation */
-body[data-theme="dark"] .nav-link:not(.active) {
-  color: #f1f5f9;
-}
-
-/* Form inputs */
-body[data-theme="dark"] input,
-body[data-theme="dark"] select,
-body[data-theme="dark"] textarea {
-  color: #ffffff;
-  background: #303047;
-}
-
-body[data-theme="dark"] input::placeholder,
-body[data-theme="dark"] textarea::placeholder {
-  color: #cbd5e1;
-  opacity: 1;
-}
-
-body[data-theme="dark"] select option {
-  background: #303047;
-  color: #ffffff;
-}
-
-/* Authentication */
-body[data-theme="dark"] .auth-card h1,
-body[data-theme="dark"] .auth-card h2 {
-  color: #f1f5ff;
-}
-
-/* Better text contrast inside cards */
-body[data-theme="dark"] .analytics-habit,
-body[data-theme="dark"] .analytics-section {
-  color: #f1f5f9;
-}
-
-/* Smooth transitions */
-body[data-theme="dark"] * {
-  transition-property: color, background-color, border-color;
-  transition-duration: 0.2s;
-}
-
-/* ==============================
-   LOADING SPINNER
-============================== */
-
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  padding: 40px;
-  color: var(--text-color);
-}
-
-.loading-spinner {
-  width: 45px;
-  height: 45px;
-  border: 5px solid var(--border-color);
-  border-top: 5px solid #7c3aed;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* Amazing Work message - Dark Mode Fix */
-
-body[data-theme="dark"] .completion-message {
-  background: #234b3b;
-  color: #ffffff;
-  border: 1px solid #4ade80;
-  padding: 20px;
-  border-radius: 12px;
-}
-
-body[data-theme="dark"] .completion-message h2 {
-  color: #86efac !important;
-  opacity: 1;
-}
-
-body[data-theme="dark"] .completion-message p {
-  color: #ffffff !important;
-  opacity: 1;
-  font-weight: 500;
-}
-
-/* Dashboard Status Text - Dark Mode Fix */
-
-body[data-theme="dark"] .stat-card h3 {
-  color: #e2e8f0 !important;
-  opacity: 1;
-}
-
-body[data-theme="dark"] .stat-card p {
-  color: #ffffff !important;
-  opacity: 1;
-  font-weight: 700;
-}
-
-/* Completed status */
-body[data-theme="dark"] .stat-card:nth-child(2) p {
-  color: #86efac !important;
-}
-
-/* Pending status */
-body[data-theme="dark"] .stat-card:nth-child(3) p {
-  color: #fcd34d !important;
-}
-
-/* Progress status */
-body[data-theme="dark"] .stat-card:nth-child(4) p {
-  color: #93c5fd !important;
-}
-
-/* =================================
-   HABIT STATUS - DARK MODE FIX
-================================= */
-
-/* Completed status */
-body[data-theme="dark"] .habit-card span.completed {
-  display: inline-block;
-  background-color: #166534 !important;
-  color: #ffffff !important;
-  opacity: 1 !important;
-  font-weight: 700 !important;
-  padding: 12px 22px;
-  border-radius: 30px;
-  text-shadow: none !important;
-}
-
-/* Pending status */
-body[data-theme="dark"] .habit-card span.pending {
-  display: inline-block;
-  background-color: #92400e !important;
-  color: #ffffff !important;
-  opacity: 1 !important;
-  font-weight: 700 !important;
-  padding: 12px 22px;
-  border-radius: 30px;
-  text-shadow: none !important;
-}
-
-/* CONFIRMATION MODAL */
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-  padding: 20px;
-}
-
-.confirm-modal {
-  width: 100%;
-  max-width: 400px;
-  padding: 28px;
-  border-radius: 16px;
-  background: var(--card-bg, #ffffff);
-  color: var(--text-color, #252541);
-  text-align: center;
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
-}
-
-.confirm-modal h2 {
-  margin-bottom: 12px;
-}
-
-.confirm-modal p {
-  margin-bottom: 24px;
-  line-height: 1.5;
-}
-
-.modal-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.modal-buttons button {
-  padding: 11px 20px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.cancel-modal-btn {
-  background: #64748b;
-  color: white;
-}
-
-.confirm-delete-btn {
-  background: #dc2626;
-  color: white;
-}
-
-body[data-theme="dark"] .confirm-modal {
-  background: #252b3a;
-  color: #ffffff;
-}
-
-/* CONFIRM MODAL ANIMATIONS */
-
-.modal-overlay {
-  animation: fadeIn 0.25s ease-in-out;
-}
-
-.confirm-modal {
-  animation: modalZoom 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes modalZoom {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Button hover effects */
-
-.cancel-modal-btn,
-.confirm-delete-btn {
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.cancel-modal-btn:hover,
-.confirm-delete-btn:hover {
-  transform: translateY(-2px);
-  opacity: 0.9;
-}
-
-.cancel-modal-btn:active,
-.confirm-delete-btn:active {
-  transform: scale(0.96);
-}
-
-/* Mobile responsive */
-
-@media (max-width: 480px) {
-  .confirm-modal {
-    max-width: 100%;
-    padding: 22px;
-  }
-
-  .modal-buttons {
-    flex-direction: column;
-  }
-
-  .modal-buttons button {
-    width: 100%;
-  }
-}
-
-/* Respect reduced-motion preferences */
 
 @media (prefers-reduced-motion: reduce) {
-  .modal-overlay,
-  .confirm-modal,
-  .cancel-modal-btn,
-  .confirm-delete-btn {
-    animation: none;
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

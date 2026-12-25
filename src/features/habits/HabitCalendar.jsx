@@ -5,8 +5,10 @@ function getToday() {
   const date = new Date();
 
   return (
-    date.getFullYear() + "-" +
-    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    date.getFullYear() +
+    "-" +
+    String(date.getMonth() + 1).padStart(2, "0") +
+    "-" +
     String(date.getDate()).padStart(2, "0")
   );
 }
@@ -16,7 +18,6 @@ function HabitCalendar({ completedDates = [] }) {
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-
   const today = getToday();
 
   const firstDay = new Date(year, month, 1).getDay();
@@ -32,8 +33,10 @@ function HabitCalendar({ completedDates = [] }) {
 
   function formatDate(day) {
     return (
-      year + "-" +
-      String(month + 1).padStart(2, "0") + "-" +
+      year +
+      "-" +
+      String(month + 1).padStart(2, "0") +
+      "-" +
       String(day).padStart(2, "0")
     );
   }
@@ -41,31 +44,41 @@ function HabitCalendar({ completedDates = [] }) {
   const completedCount = Array.from(
     { length: daysInMonth },
     (_, index) => index + 1
-  ).filter(day => completedDates.includes(formatDate(day))).length;
+  ).filter((day) => completedDates.includes(formatDate(day))).length;
 
   const percentage = Math.round(
     (completedCount / daysInMonth) * 100
   );
 
   return (
-    <div className="habit-calendar">
+    <div className="habit-calendar flex min-w-0 flex-col gap-4 rounded-xl p-4">
 
-      <div className="calendar-header">
-        <button type="button" onClick={() => changeMonth(-1)}>
+      <div className="calendar-header flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => changeMonth(-1)}
+          aria-label="Previous month"
+        >
           ←
         </button>
 
-        <h3>{monthName} {year}</h3>
+        <h3 className="text-center text-base font-bold">
+          {monthName} {year}
+        </h3>
 
-        <button type="button" onClick={() => changeMonth(1)}>
+        <button
+          type="button"
+          onClick={() => changeMonth(1)}
+          aria-label="Next month"
+        >
           →
         </button>
       </div>
 
-      <div className="calendar-grid">
+      <div className="calendar-grid grid grid-cols-7 gap-1">
 
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => (
-          <div className="calendar-day-name" key={day}>
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+          <div key={day} className="calendar-day-name">
             {day}
           </div>
         ))}
@@ -97,27 +110,38 @@ function HabitCalendar({ completedDates = [] }) {
               key={day}
               className={`calendar-date ${statusClass}`}
               title={
-                completed ? "Completed" :
-                isToday ? "Today" :
-                isFuture ? "Future date" :
-                "Not completed"
+                completed
+                  ? "Completed"
+                  : isToday
+                  ? "Today"
+                  : isFuture
+                  ? "Future date"
+                  : "Not completed"
               }
+              aria-label={`${dateString}: ${
+                completed
+                  ? "Completed"
+                  : isToday
+                  ? "Today"
+                  : isFuture
+                  ? "Future date"
+                  : "Not completed"
+              }`}
             >
               {day}
             </div>
           );
         })}
-
       </div>
 
-      <div className="calendar-legend">
+      <div className="calendar-legend flex flex-wrap justify-center gap-3 text-xs">
         <span>🟢 Completed</span>
         <span>🔴 Missed</span>
         <span>🔵 Today</span>
         <span>⚪ Future</span>
       </div>
 
-      <p className="calendar-summary">
+      <p className="calendar-summary text-center text-sm font-semibold">
         Monthly completed: {completedCount}/{daysInMonth} days ({percentage}%)
       </p>
 

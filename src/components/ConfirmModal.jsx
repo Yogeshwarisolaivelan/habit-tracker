@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from "react";
 
 function ConfirmModal({
@@ -10,7 +11,6 @@ function ConfirmModal({
   const deleteButtonRef = useRef(null);
   const onCancelRef = useRef(onCancel);
 
-  // Keep the latest cancel function
   useEffect(() => {
     onCancelRef.current = onCancel;
   }, [onCancel]);
@@ -24,7 +24,6 @@ function ConfirmModal({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-
         onCancelRef.current?.();
         return;
       }
@@ -59,27 +58,38 @@ function ConfirmModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay">
+    <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="confirm-modal"
+        className="confirm-modal flex w-full max-w-md flex-col gap-5 rounded-2xl p-5 shadow-2xl sm:p-7"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-description"
       >
-        <h2 id="confirm-title">🗑️ Delete Habit?</h2>
+        <h2
+          id="confirm-title"
+          className="text-xl font-bold sm:text-2xl"
+        >
+          🗑️ Delete Habit?
+        </h2>
 
-        <p id="confirm-description">
+        <p
+          id="confirm-description"
+          className="text-sm leading-relaxed sm:text-base"
+        >
           Are you sure you want to delete
           <strong> {habitName}</strong>?
         </p>
 
-        <p>This action cannot be undone.</p>
+        <p className="text-sm">
+          This action cannot be undone.
+        </p>
 
-        <div className="modal-buttons">
+        <div className="modal-buttons flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             ref={cancelButtonRef}
-            className="cancel-modal-btn"
+            type="button"
+            className="cancel-modal-btn rounded-lg px-5 py-2.5 font-semibold transition hover:scale-105"
             onClick={onCancel}
           >
             Cancel
@@ -87,7 +97,8 @@ function ConfirmModal({
 
           <button
             ref={deleteButtonRef}
-            className="confirm-delete-btn"
+            type="button"
+            className="confirm-delete-btn rounded-lg px-5 py-2.5 font-semibold transition hover:scale-105"
             onClick={onConfirm}
           >
             Delete

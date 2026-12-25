@@ -16,12 +16,12 @@ describe("HabitCard Component", () => {
   const onEdit = vi.fn();
   const onDelete = vi.fn();
 
-  function renderHabitCard() {
+  function renderHabitCard(completedToday = false) {
     return render(
       <MemoryRouter>
         <HabitCard
           habit={habit}
-          completedToday={false}
+          completedToday={completedToday}
           onToggle={onToggle}
           onEdit={onEdit}
           onDelete={onDelete}
@@ -59,5 +59,26 @@ describe("HabitCard Component", () => {
     fireEvent.click(screen.getByText("Delete"));
 
     expect(onDelete).toHaveBeenCalledWith(1);
+  });
+
+  test("should display Pending status", () => {
+    renderHabitCard();
+
+    expect(screen.getByText("Pending")).toBeInTheDocument();
+  });
+
+  test("should display Completed status and Undo button", () => {
+    renderHabitCard(true);
+
+    expect(screen.getByText(/Completed/)).toBeInTheDocument();
+    expect(screen.getByText("Undo")).toBeInTheDocument();
+  });
+
+  test("should navigate to habit details", () => {
+    renderHabitCard();
+
+    expect(
+      screen.getByRole("link", { name: "View Details" })
+    ).toHaveAttribute("href", "/habit/1");
   });
 });

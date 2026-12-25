@@ -1,3 +1,4 @@
+
 import { useParams, Link } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { useMemo, useEffect, useState } from "react";
@@ -10,20 +11,43 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import { setHabits } from "../features/habits/habitsSlice";
 import { loadUserHabits } from "../app/localStorage";
 
+// Convert a valid YYYY-MM-DD date into a UTC day number.
+function getDayNumber(dateString) {
+  if (
+    typeof dateString !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(dateString)
+  ) {
+    return null;
+  }
+
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return Math.floor(date.getTime() / 86400000);
+}
+
 function HabitDetailsPage() {
   const { id } = useParams();
-
   const dispatch = useDispatch();
 
-  const habits = useSelector(state => state.habits.habits);
+  const habits = useSelector(
+    state => state.habits.habits || []
+  );
 
   const { currentUser } = useUser();
-
   const today = useToday();
 
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load the logged-in user's habits when this page opens
+  // Load the logged-in user's habits.
   useEffect(() => {
     const email = currentUser?.email;
 
@@ -38,77 +62,104 @@ function HabitDetailsPage() {
     const savedHabits = loadUserHabits(email);
 
     dispatch(setHabits(savedHabits));
-
     setIsLoading(false);
-
   }, [currentUser?.email, dispatch]);
 
-  // Find selected habit
+  // Find selected habit.
   const habit = habits.find(
     item => String(item.id) === String(id)
   );
 
-  const completedDates = habit?.completedDates || [];
+  const completedDates = Array.isArray(habit?.completedDates)
+    ? habit.completedDates
+    : [];
 
-  // Calculate current streak
-  const currentStreak = useMemo(() => {
-    let streak = 0;
+  // Calculate streaks and completion count.
+  const stats = useMemo(() => {
+    const todayNumber = getDayNumber(today);
 
-    const date = new Date(today + "T00:00:00");
-
-    const completed = new Set(completedDates);
-
-    while (completed.has(date.toLocaleDateString("en-CA"))) {
-      streak++;
-
-      date.setDate(date.getDate() - 1);
+    if (todayNumber === null) {
+      return {
+        currentStreak: 0,
+        longestStreak: 0,
+        totalCompletions: 0
+      };
     }
 
-    return streak;
+    const uniqueDates = [
+      ...new Set(
+        completedDates.filter(date => {
+          const dayNumber = getDayNumber(date);
 
-  }, [completedDates, today]);
+          return (
+            dayNumber !== null &&
+            dayNumber <= todayNumber
+          );
+        })
+      )
+    ];
 
-  // Calculate longest streak
-  const longestStreak = useMemo(() => {
-    const dates = [...completedDates].sort();
+    const dayNumbers = uniqueDates
+      .map(getDayNumber)
+      .sort((a, b) => a - b);
 
-    let longest = 0;
-    let current = 0;
-    let previous = null;
+    const completedDays = new Set(dayNumbers);
 
-    dates.forEach(date => {
-      const currentDate = new Date(date + "T00:00:00");
+    // Current streak can end today or yesterday.
+    let currentStreak = 0;
 
+    let checkDay = completedDays.has(todayNumber)
+      ? todayNumber
+      : todayNumber - 1;
+
+    while (completedDays.has(checkDay)) {
+      currentStreak++;
+      checkDay--;
+    }
+
+    // Calculate longest consecutive streak.
+    let longestStreak = 0;
+    let streak = 0;
+    let previousDay = null;
+
+    dayNumbers.forEach(day => {
       if (
-        previous &&
-        (currentDate - previous) / 86400000 === 1
+        previousDay !== null &&
+        day === previousDay + 1
       ) {
-        current++;
+        streak++;
       } else {
-        current = 1;
+        streak = 1;
       }
 
-      longest = Math.max(longest, current);
-
-      previous = currentDate;
+      longestStreak = Math.max(longestStreak, streak);
+      previousDay = day;
     });
 
-    return longest;
+    return {
+      currentStreak,
+      longestStreak,
+      totalCompletions: uniqueDates.length
+    };
+  }, [completedDates, today]);
 
-  }, [completedDates]);
-
-  // Wait until saved habits are loaded
   if (isLoading) {
-    return <LoadingSpinner message="Loading habit details..." />;
+    return (
+      <LoadingSpinner message="Loading habit details..." />
+    );
   }
 
-  // Show message only if habit genuinely does not exist
   if (!habit) {
     return (
-      <div className="dashboard">
-        <h2>Habit not found</h2>
+      <div className="dashboard mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-bold">
+          Habit not found
+        </h2>
 
-        <Link to="/dashboard">
+        <Link
+          to="/dashboard"
+          className="font-semibold underline"
+        >
           Back to Dashboard
         </Link>
       </div>
@@ -118,80 +169,100 @@ function HabitDetailsPage() {
   const achievements = [
     { days: 3, title: "🥉 3 Day Streak" },
     { days: 7, title: "🥈 7 Day Streak" },
+    { days: 14, title: "🏅 14 Day Streak" },
     { days: 30, title: "🥇 30 Day Streak" }
   ];
 
-  return (
-    <div className="dashboard">
+  const completedToday = completedDates.includes(today);
 
-      <Link to="/dashboard">
+  return (
+    <div className="dashboard mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+
+      <Link
+        to="/dashboard"
+        className="inline-block font-semibold underline"
+      >
         ← Back to Dashboard
       </Link>
 
-      <h2>🎯 Habit Details</h2>
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold sm:text-3xl">
+          🎯 Habit Details
+        </h2>
 
-      <h3>{habit.name}</h3>
+        <h3 className="text-xl font-semibold">
+          {habit.name}
+        </h3>
 
-      <p>
-        {habit.description || "No description"}
-      </p>
+        <p className="text-sm leading-relaxed sm:text-base">
+          {habit.description || "No description"}
+        </p>
 
-      <p>
-        Status:{" "}
-        {completedDates.includes(today)
-          ? "Completed Today ✅"
-          : "Pending ⏳"}
-      </p>
+        <p className="font-semibold">
+          Status:{" "}
+          {completedToday
+            ? "Completed Today ✅"
+            : "Pending ⏳"}
+        </p>
+      </section>
 
-      <div className="dashboard-stats">
+      <section className="dashboard-stats grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-        <div>
-          <h3>Current Streak</h3>
-          <p>{currentStreak} days</p>
+        <div className="stat-card rounded-xl p-5">
+          <h3 className="font-semibold">Current Streak</h3>
+          <p className="mt-2 text-2xl font-bold">
+            {stats.currentStreak} days
+          </p>
         </div>
 
-        <div>
-          <h3>Longest Streak</h3>
-          <p>{longestStreak} days</p>
+        <div className="stat-card rounded-xl p-5">
+          <h3 className="font-semibold">Longest Streak</h3>
+          <p className="mt-2 text-2xl font-bold">
+            {stats.longestStreak} days
+          </p>
         </div>
 
-        <div>
-          <h3>Total Completions</h3>
-          <p>{completedDates.length}</p>
+        <div className="stat-card rounded-xl p-5">
+          <h3 className="font-semibold">Total Completions</h3>
+          <p className="mt-2 text-2xl font-bold">
+            {stats.totalCompletions}
+          </p>
         </div>
 
-      </div>
+      </section>
 
-      <div className="calendar-section">
+      <section className="calendar-section space-y-4">
+        <h3 className="text-lg font-bold sm:text-xl">
+          📅 Completion History
+        </h3>
 
-        <h3>📅 Completion History</h3>
+        <HabitCalendar completedDates={completedDates} />
+      </section>
 
-        <HabitCalendar
-          completedDates={completedDates}
-        />
+      <section className="achievements space-y-4">
+        <h3 className="text-lg font-bold sm:text-xl">
+          🏆 Achievements
+        </h3>
 
-      </div>
+        <div className="flex flex-wrap gap-2">
+          {achievements
+            .filter(item => stats.longestStreak >= item.days)
+            .map(item => (
+              <span
+                className="achievement-badge"
+                key={item.days}
+              >
+                {item.title}
+              </span>
+            ))}
+        </div>
 
-      <div className="achievements">
-
-        <h3>🏆 Achievements</h3>
-
-        {achievements
-          .filter(item => longestStreak >= item.days)
-          .map(item => (
-            <span
-              className="achievement-badge"
-              key={item.days}
-            >
-              {item.title}
-            </span>
-          ))}
-
-        {longestStreak < 3 && (
-          <p>Your first badge is 3 days away!</p>
+        {stats.longestStreak < 3 && (
+          <p className="text-sm">
+            Your first badge is 3 days away!
+          </p>
         )}
-
-      </div>
+      </section>
 
     </div>
   );

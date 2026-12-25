@@ -1,17 +1,46 @@
 
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { Provider } from "react-redux";
 
-function TestComponent() {
-  return <h1>Habit Tracker</h1>;
-}
+import { store } from "./app/store";
+import App from "./App";
 
-describe("Habit Tracker", () => {
-  it("should display the heading", () => {
-    render(<TestComponent />);
+vi.mock("./context/UserContext", () => ({
+  useUser: () => ({
+    isLoggedIn: false,
+  }),
+}));
+
+describe("App Routing", () => {
+  it("redirects unauthenticated users to login", () => {
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/dashboard"]}>
+          <App />
+        </MemoryRouter>
+      </Provider>
+    );
 
     expect(
-      screen.getByText("Habit Tracker")
+      screen.getByRole("heading", {
+        name: /habit tracker/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("renders the not found page for unknown routes", () => {
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/unknown-page"]}>
+          <App />
+        </MemoryRouter>
+      </Provider>
+    );
+
+    expect(
+      screen.getByText(/not found/i)
     ).toBeInTheDocument();
   });
 });

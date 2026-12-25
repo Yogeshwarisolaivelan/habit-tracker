@@ -1,22 +1,39 @@
+
 import { createSlice } from "@reduxjs/toolkit";
 
-// Load previously logged-in user
+// Safely load previously logged-in user
 function getSavedUser() {
   try {
     const savedUser = localStorage.getItem("habitCurrentUser");
 
-    return savedUser ? JSON.parse(savedUser) : null;
+    if (!savedUser) return null;
+
+    const parsedUser = JSON.parse(savedUser);
+
+    if (
+      !parsedUser ||
+      typeof parsedUser !== "object" ||
+      typeof parsedUser.email !== "string" ||
+      !parsedUser.email.trim()
+    ) {
+      return null;
+    }
+
+    // Never keep passwords in Redux user state
+    const { password, ...safeUser } = parsedUser;
+
+    return safeUser;
+
   } catch (error) {
     console.error("Error loading user:", error);
     return null;
   }
 }
 
-const savedUser = getSavedUser();
-
+// Initial state
 const initialState = {
-  currentUser: savedUser,
-  isLoggedIn: !!savedUser
+  currentUser: getSavedUser(),
+  isLoggedIn: !!getSavedUser()
 };
 
 const authSlice = createSlice({
@@ -24,18 +41,37 @@ const authSlice = createSlice({
   initialState,
 
   reducers: {
+    // Login
     login: (state, action) => {
-      state.currentUser = action.payload;
+      const user = action.payload;
+
+      if (
+        !user ||
+        typeof user.email !== "string" ||
+        !user.email.trim()
+      ) {
+        return;
+      }
+
+      const { password, ...safeUser } = user;
+
+      state.currentUser = safeUser;
       state.isLoggedIn = true;
     },
 
-    logout: (state) => {
+    // Logout
+    logout: state => {
       state.currentUser = null;
       state.isLoggedIn = false;
     }
   }
 });
 
-export const { login, logout } = authSlice.actions;
+// Export actions
+export const {
+  login,
+  logout
+} = authSlice.actions;
 
+// Export reducer
 export default authSlice.reducer;

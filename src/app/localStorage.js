@@ -2,99 +2,112 @@
 const USER_HABITS_KEY = "habitDataByUser";
 const USER_ACHIEVEMENTS_KEY = "achievementsByUser";
 
-// Safely read data from LocalStorage
-function readStorage(key, fallback) {
+// Safely read LocalStorage
+function readStorage(key, fallback = {}) {
   try {
     const savedData = localStorage.getItem(key);
-    return savedData ? JSON.parse(savedData) : fallback;
+
+    if (!savedData) return fallback;
+
+    const parsedData = JSON.parse(savedData);
+
+    return parsedData &&
+      typeof parsedData === "object" &&
+      !Array.isArray(parsedData)
+      ? parsedData
+      : fallback;
+
   } catch (error) {
     console.error(`Error reading ${key}:`, error);
     return fallback;
   }
 }
 
-// Load habits for a particular user
+// Safely write LocalStorage
+function writeStorage(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch (error) {
+    console.error(`Error saving ${key}:`, error);
+    return false;
+  }
+}
+
+// Load habits for a user
 export function loadUserHabits(email) {
   if (!email) return [];
 
-  const allHabits = readStorage(USER_HABITS_KEY, {});
+  const allHabits = readStorage(USER_HABITS_KEY);
 
-  if (!allHabits || typeof allHabits !== "object" || Array.isArray(allHabits)) {
-    return [];
-  }
-
-  return Array.isArray(allHabits[email]) ? allHabits[email] : [];
+  return Array.isArray(allHabits[email])
+    ? allHabits[email]
+    : [];
 }
 
-// Save habits for a particular user
+// Save habits for a user
 export function saveUserHabits(email, habits) {
-  if (!email || !Array.isArray(habits)) return;
+  if (!email || !Array.isArray(habits)) return false;
 
-  try {
-    const allHabits = readStorage(USER_HABITS_KEY, {});
-    const safeStorage =
-      allHabits && typeof allHabits === "object" && !Array.isArray(allHabits)
-        ? allHabits
-        : {};
+  const allHabits = readStorage(USER_HABITS_KEY);
 
-    safeStorage[email] = habits;
-    localStorage.setItem(USER_HABITS_KEY, JSON.stringify(safeStorage));
-  } catch (error) {
-    console.error("Error saving habits:", error);
-  }
+  allHabits[email] = habits;
+
+  return writeStorage(USER_HABITS_KEY, allHabits);
 }
 
-// Remove habits for a particular user
+// Remove habits for a user
 export function removeUserHabits(email) {
-  if (!email) return;
+  if (!email) return false;
 
-  const allHabits = readStorage(USER_HABITS_KEY, {});
+  const allHabits = readStorage(USER_HABITS_KEY);
 
-  if (allHabits && typeof allHabits === "object" && !Array.isArray(allHabits)) {
-    delete allHabits[email];
-    localStorage.setItem(USER_HABITS_KEY, JSON.stringify(allHabits));
-  }
+  delete allHabits[email];
+
+  return writeStorage(USER_HABITS_KEY, allHabits);
 }
 
-// Load achievements for a particular user
+// Load achievements for a user
 export function loadUserAchievements(email) {
   if (!email) return [];
 
-  const allAchievements = readStorage(USER_ACHIEVEMENTS_KEY, {});
-
-  if (
-    !allAchievements ||
-    typeof allAchievements !== "object" ||
-    Array.isArray(allAchievements)
-  ) {
-    return [];
-  }
+  const allAchievements = readStorage(
+    USER_ACHIEVEMENTS_KEY
+  );
 
   return Array.isArray(allAchievements[email])
     ? allAchievements[email]
     : [];
 }
 
-// Save achievements for a particular user
+// Save achievements for a user
 export function saveUserAchievements(email, achievements) {
-  if (!email || !Array.isArray(achievements)) return;
+  if (!email || !Array.isArray(achievements)) return false;
 
-  try {
-    const allAchievements = readStorage(USER_ACHIEVEMENTS_KEY, {});
-    const safeStorage =
-      allAchievements &&
-      typeof allAchievements === "object" &&
-      !Array.isArray(allAchievements)
-        ? allAchievements
-        : {};
+  const allAchievements = readStorage(
+    USER_ACHIEVEMENTS_KEY
+  );
 
-    safeStorage[email] = achievements;
+  allAchievements[email] = achievements;
 
-    localStorage.setItem(
-      USER_ACHIEVEMENTS_KEY,
-      JSON.stringify(safeStorage)
-    );
-  } catch (error) {
-    console.error("Error saving achievements:", error);
-  }
+  return writeStorage(
+    USER_ACHIEVEMENTS_KEY,
+    allAchievements
+  );
+}
+
+// Remove achievements for a user
+export function removeUserAchievements(email) {
+  if (!email) return false;
+
+  const allAchievements = readStorage(
+    USER_ACHIEVEMENTS_KEY
+  );
+
+  delete allAchievements[email];
+
+  return writeStorage(
+    USER_ACHIEVEMENTS_KEY,
+    allAchievements
+  );
 }

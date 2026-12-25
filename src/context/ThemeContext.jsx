@@ -1,15 +1,35 @@
-import { createContext, useContext, useState, useEffect } from "react";
 
-const ThemeContext = createContext();
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect
+} from "react";
+
+const ThemeContext = createContext(null);
+
+function getSavedTheme() {
+  try {
+    const savedTheme = localStorage.getItem("theme");
+
+    return savedTheme === "dark" ? "dark" : "light";
+  } catch (error) {
+    console.error("Error loading theme:", error);
+    return "light";
+  }
+}
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("theme") || "light";
-  });
+  const [theme, setTheme] = useState(getSavedTheme);
 
   useEffect(() => {
     document.body.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
+
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (error) {
+      console.error("Error saving theme:", error);
+    }
   }, [theme]);
 
   const toggleTheme = () => {
@@ -26,5 +46,11 @@ export function ThemeProvider({ children }) {
 }
 
 export function useTheme() {
-  return useContext(ThemeContext);
+  const context = useContext(ThemeContext);
+
+  if (!context) {
+    throw new Error("useTheme must be used inside ThemeProvider");
+  }
+
+  return context;
 }

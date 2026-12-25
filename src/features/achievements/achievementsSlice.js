@@ -17,8 +17,13 @@ const achievementsSlice = createSlice({
   initialState,
 
   reducers: {
+    // Unlock a single achievement
     unlockAchievement: (state, action) => {
       const achievement = action.payload;
+
+      if (!achievement || !Number.isInteger(achievement.id)) {
+        return;
+      }
 
       const exists = state.unlockedAchievements.some(
         item => item.id === achievement.id
@@ -29,13 +34,22 @@ const achievementsSlice = createSlice({
       }
     },
 
+    // Check and unlock milestone achievements
     checkAchievements: (state, action) => {
-      const streakDays = action.payload;
+      const { streakDays, unlockedAt } = action.payload || {};
+
+      if (
+        !Number.isFinite(streakDays) ||
+        streakDays < 0
+      ) {
+        return;
+      }
 
       state.milestones.forEach(milestone => {
-        const alreadyUnlocked = state.unlockedAchievements.some(
-          item => item.id === milestone.id
-        );
+        const alreadyUnlocked =
+          state.unlockedAchievements.some(
+            item => item.id === milestone.id
+          );
 
         if (
           streakDays >= milestone.days &&
@@ -43,19 +57,30 @@ const achievementsSlice = createSlice({
         ) {
           state.unlockedAchievements.push({
             ...milestone,
-            unlockedAt: new Date().toISOString()
+            unlockedAt:
+              typeof unlockedAt === "string"
+                ? unlockedAt
+                : null
           });
         }
       });
     },
 
+    // Restore valid achievements from LocalStorage
     setUnlockedAchievements: (state, action) => {
       state.unlockedAchievements = Array.isArray(action.payload)
-        ? action.payload
+        ? action.payload.filter(
+            item =>
+              item &&
+              Number.isInteger(item.id) &&
+              typeof item.days === "number" &&
+              typeof item.title === "string"
+          )
         : [];
     },
 
-    resetAchievements: (state) => {
+    // Clear achievements when switching accounts
+    resetAchievements: state => {
       state.unlockedAchievements = [];
     }
   }

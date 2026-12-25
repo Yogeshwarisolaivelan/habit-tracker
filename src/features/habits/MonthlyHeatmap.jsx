@@ -4,6 +4,14 @@ function MonthlyHeatmap({
   selectedMonth = new Date().getMonth(),
   selectedYear = new Date().getFullYear()
 }) {
+  const today = new Date();
+
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+  ].join("-");
+
   const daysInMonth = new Date(
     selectedYear,
     selectedMonth + 1,
@@ -26,9 +34,7 @@ function MonthlyHeatmap({
   const monthName = new Date(
     selectedYear,
     selectedMonth
-  ).toLocaleString("default", {
-    month: "long"
-  });
+  ).toLocaleString("default", { month: "long" });
 
   function getDateString(day) {
     return (
@@ -41,16 +47,21 @@ function MonthlyHeatmap({
   function getCompletionCount(day) {
     const date = getDateString(day);
 
+    if (date > todayString) return 0;
+
     return habits.filter(habit =>
-      (habit.completedDates || []).includes(date)
+      new Set(
+        Array.isArray(habit.completedDates)
+          ? habit.completedDates
+          : []
+      ).has(date)
     ).length;
   }
 
   function getColor(count) {
-    if (count === 0) return "#eeeaf5";
-
     const percentage = count / Math.max(habits.length, 1);
 
+    if (count === 0) return "#eeeaf5";
     if (percentage <= 0.25) return "#ddd6fe";
     if (percentage <= 0.5) return "#a78bfa";
     if (percentage <= 0.75) return "#8b5cf6";
@@ -59,32 +70,36 @@ function MonthlyHeatmap({
   }
 
   function getTextColor(count) {
-    if (count === 0 || count / Math.max(habits.length, 1) <= 0.5) {
-      return "#25213a";
-    }
+    const percentage = count / Math.max(habits.length, 1);
 
-    return "#ffffff";
+    return count > 0 && percentage > 0.5
+      ? "#ffffff"
+      : "#25213a";
   }
 
   return (
-    <section className="heatmap-card">
+    <section className="heatmap-card flex min-w-0 flex-col gap-5 rounded-xl p-4 sm:p-6">
 
-      <h2>🗓️ Monthly Habit Heatmap</h2>
+      <div className="space-y-2">
+        <h2 className="text-xl font-bold sm:text-2xl">
+          🗓️ Monthly Habit Heatmap
+        </h2>
 
-      <h3 className="heatmap-month-title">
-        {monthName} {selectedYear}
-      </h3>
+        <h3 className="heatmap-month-title text-base font-semibold">
+          {monthName} {selectedYear}
+        </h3>
+      </div>
 
-      <div className="heatmap-grid">
-
+      <div
+        className="heatmap-grid grid w-full grid-cols-7 gap-1.5 sm:gap-3"
+        role="grid"
+        aria-label={`${monthName} ${selectedYear} habit completion calendar`}
+      >
         {weekdays.map(day => (
           <div
-            className="heatmap-weekday"
+            className="heatmap-weekday flex items-center justify-center py-2 text-xs font-bold sm:text-sm"
             key={day}
-            style={{
-              color: "var(--text-color)",
-              fontWeight: 700
-            }}
+            role="columnheader"
           >
             {day}
           </div>
@@ -92,44 +107,65 @@ function MonthlyHeatmap({
 
         {Array.from({ length: firstDay }, (_, index) => (
           <div
-            className="heatmap-empty"
+            className="heatmap-empty aspect-square"
             key={`empty-${index}`}
+            aria-hidden="true"
           />
         ))}
 
         {days.map(day => {
           const count = getCompletionCount(day);
+          const dateString = getDateString(day);
+          const isFuture = dateString > todayString;
 
           return (
             <div
-              className="heatmap-day"
+              className="heatmap-day flex aspect-square min-w-0 items-center justify-center rounded-lg text-xs font-bold transition-transform duration-200 hover:scale-105 sm:text-sm"
               key={day}
-              title={`${day}: ${count} habits completed`}
+              title={
+                isFuture
+                  ? `${day}: Future date`
+                  : `${day}: ${count} habits completed`
+              }
+              aria-label={
+                isFuture
+                  ? `${day}: Future date`
+                  : `${day}: ${count} habits completed`
+              }
               style={{
                 backgroundColor: getColor(count),
                 color: getTextColor(count),
-                fontWeight: 700,
-                opacity: 1
+                opacity: isFuture ? 0.45 : 1
               }}
+              role="gridcell"
             >
               {day}
             </div>
           );
         })}
-
       </div>
 
-      <div className="heatmap-legend">
+      <div className="heatmap-legend flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-3">
         <span>Less</span>
-        <span className="legend-box level-0" />
-        <span className="legend-box level-1" />
-        <span className="legend-box level-2" />
-        <span className="legend-box level-3" />
-        <span className="legend-box level-4" />
+
+        {[
+          "#eeeaf5",
+          "#ddd6fe",
+          "#a78bfa",
+          "#8b5cf6",
+          "#5b21b6"
+        ].map(color => (
+          <span
+            key={color}
+            className="legend-box inline-block h-3 w-3 rounded-sm"
+            style={{ backgroundColor: color }}
+          />
+        ))}
+
         <span>More</span>
       </div>
 
-      <p className="heatmap-message">
+      <p className="heatmap-message text-sm leading-relaxed">
         Every square represents one day of your progress. 🌱
       </p>
 

@@ -1,3 +1,4 @@
+
 import { render, screen } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
 import { Provider } from "react-redux";
@@ -8,6 +9,8 @@ import DashboardPage from "./DashboardPage";
 
 import habitsReducer from "../features/habits/habitsSlice";
 import authReducer from "../features/auth/authSlice";
+import trackingReducer from "../features/tracking/trackingSlice";
+import achievementsReducer from "../features/achievements/achievementsSlice";
 
 import { UserProvider } from "../context/UserContext";
 import { ToastProvider } from "../context/ToastContext";
@@ -17,7 +20,9 @@ describe("DashboardPage Component", () => {
     const store = configureStore({
       reducer: {
         habits: habitsReducer,
-        auth: authReducer
+        auth: authReducer,
+        tracking: trackingReducer,
+        achievements: achievementsReducer
       },
       preloadedState: {
         habits: { habits: [] },

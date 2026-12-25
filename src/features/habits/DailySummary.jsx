@@ -1,4 +1,6 @@
 
+import { motion } from "framer-motion";
+
 function DailySummary({ habits = [] }) {
   const today = new Date();
 
@@ -27,7 +29,12 @@ function DailySummary({ habits = [] }) {
       : "Every small step counts! 🌱";
 
   return (
-    <section className="daily-summary">
+    <motion.section
+      className="daily-summary"
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
       <h2>☀️ Today's Summary</h2>
 
       <div className="daily-summary-stats">
@@ -37,20 +44,40 @@ function DailySummary({ habits = [] }) {
         </div>
 
         <div>
-          <h3>{percentage}%</h3>
+          <motion.h3
+            key={percentage}
+            initial={{ scale: 0.7 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            {percentage}%
+          </motion.h3>
           <p>Daily Progress</p>
         </div>
       </div>
 
       <div className="daily-summary-bar">
-        <div
+        <motion.div
           className="daily-summary-fill"
-          style={{ width: `${percentage}%` }}
+          initial={{ width: 0 }}
+          animate={{ width: `${percentage}%` }}
+          transition={{
+            duration: 0.9,
+            ease: "easeInOut"
+          }}
         />
       </div>
 
-      <p className="daily-summary-message">{message}</p>
-    </section>
+      <motion.p
+        className="daily-summary-message"
+        key={message}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4 }}
+      >
+        {message}
+      </motion.p>
+    </motion.section>
   );
 }
 

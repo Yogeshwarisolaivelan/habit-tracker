@@ -1,4 +1,6 @@
+
 import { useState, useMemo, useEffect } from "react";
+import { motion } from "framer-motion";
 
 import { useSelector, useDispatch } from "react-redux";
 import { useUser } from "../context/UserContext";
@@ -13,8 +15,21 @@ import {
 } from "../features/habits/habitsSlice";
 
 import {
+  setTrackingRecords,
+  addTrackingRecord
+} from "../features/tracking/trackingSlice";
+
+import {
+  checkAchievements,
+  resetAchievements,
+  setUnlockedAchievements
+} from "../features/achievements/achievementsSlice";
+
+import {
   loadUserHabits,
-  saveUserHabits
+  saveUserHabits,
+  loadUserAchievements,
+  saveUserAchievements
 } from "../app/localStorage";
 
 import HabitCard from "../components/HabitCard";
@@ -25,11 +40,23 @@ import HabitCalendar from "../features/habits/HabitCalendar";
 // Today's date
 function getToday() {
   const date = new Date();
+
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+// Convert saved habits into tracking records
+function createTrackingRecords(habits) {
+  return habits.flatMap(habit =>
+    (habit.completedDates || []).map(date => ({
+      habitId: habit.id,
+      date,
+      completed: true
+    }))
+  );
 }
 
 // Calculate longest streak
@@ -96,17 +123,27 @@ function DashboardPage() {
 
   const habits = useSelector(state => state.habits.habits);
 
-  const { currentUser } = useUser();
+  const unlockedAchievements = useSelector(
+    state => state.achievements.unlockedAchievements
+  );
 
+  const { currentUser } = useUser();
   const { showToast } = useToast();
 
   const today = getToday();
+
+  const achievements = [
+    { id: 1, days: 3, title: "🥉 3 Day Starter" },
+    { id: 2, days: 7, title: "🥈 7 Day Warrior" },
+    { id: 3, days: 14, title: "🥇 14 Day Champion" },
+    { id: 4, days: 30, title: "🏆 30 Day Master" }
+  ];
 
   // Form state
   const [habitName, setHabitName] = useState("");
   const [description, setDescription] = useState("");
 
-  // Search, filter and sort state
+  // Search, filter and sort
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -124,34 +161,38 @@ function DashboardPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [habitToDelete, setHabitToDelete] = useState(null);
 
-  // Achievements
-  const achievements = [
-    { days: 3, title: "🥉 3 Day Starter" },
-    { days: 7, title: "🥈 7 Day Warrior" },
-    { days: 14, title: "🥇 14 Day Champion" },
-    { days: 30, title: "🏆 30 Day Master" }
-  ];
-
-  // Load habits for the logged-in user
+  // Load user data
   useEffect(() => {
     const email = currentUser?.email;
 
     setIsLoading(true);
     setLoadedUserEmail(null);
 
+    dispatch(resetAchievements());
+
     if (email) {
       const savedHabits = loadUserHabits(email);
+      const savedAchievements = loadUserAchievements(email);
 
       dispatch(setHabits(savedHabits));
+
+      dispatch(
+        setTrackingRecords(createTrackingRecords(savedHabits))
+      );
+
+      dispatch(setUnlockedAchievements(savedAchievements));
+
       setLoadedUserEmail(email);
     } else {
       dispatch(setHabits([]));
+      dispatch(setTrackingRecords([]));
+      dispatch(setUnlockedAchievements([]));
     }
 
     setIsLoading(false);
   }, [currentUser?.email, dispatch]);
 
-  // Save habits whenever they change
+  // Save habits
   useEffect(() => {
     const email = currentUser?.email;
 
@@ -159,6 +200,15 @@ function DashboardPage() {
       saveUserHabits(email, habits);
     }
   }, [habits, currentUser?.email, loadedUserEmail]);
+
+  // Save achievements
+  useEffect(() => {
+    const email = currentUser?.email;
+
+    if (email && loadedUserEmail === email) {
+      saveUserAchievements(email, unlockedAchievements);
+    }
+  }, [unlockedAchievements, currentUser?.email, loadedUserEmail]);
 
   // Add or update habit
   function handleSubmit(event) {
@@ -179,7 +229,6 @@ function DashboardPage() {
       );
 
       showToast("Habit updated successfully! ✨");
-
       setEditId(null);
     } else {
       dispatch(
@@ -246,14 +295,34 @@ function DashboardPage() {
     setHabitToDelete(null);
   }
 
-  // Toggle completion
+  // Toggle completion and synchronize slices
   function handleToggle(id) {
     const habit = habits.find(item => item.id === id);
 
-    const alreadyCompleted =
-      (habit?.completedDates || []).includes(today);
+    if (!habit) return;
+
+    const completedDates = habit.completedDates || [];
+    const alreadyCompleted = completedDates.includes(today);
+    const newCompletedStatus = !alreadyCompleted;
 
     dispatch(toggleHabit({ id, date: today }));
+
+    dispatch(
+      addTrackingRecord({
+        habitId: id,
+        date: today,
+        completed: newCompletedStatus
+      })
+    );
+
+    // Check streak achievements for this habit
+    if (newCompletedStatus) {
+      const updatedDates = [...completedDates, today];
+
+      const currentStreak = calculateCurrentStreak(updatedDates);
+
+      dispatch(checkAchievements(currentStreak));
+    }
 
     showToast(
       alreadyCompleted
@@ -302,7 +371,7 @@ function DashboardPage() {
     return result;
   }, [habits, search, filter, sort, today]);
 
-  // Display loading spinner
+  // Loading spinner
   if (isLoading) {
     return <LoadingSpinner message="Loading your habits..." />;
   }
@@ -457,7 +526,7 @@ function DashboardPage() {
 
               const currentStreak = calculateCurrentStreak(completedDates);
 
-              const unlockedAchievements = achievements.filter(
+              const unlockedHabitAchievements = achievements.filter(
                 achievement => longestStreak >= achievement.days
               );
 
@@ -486,18 +555,35 @@ function DashboardPage() {
                     />
                   </div>
 
-                  {/* Achievements */}
+                  {/* Animated Achievements */}
                   <div className="achievements">
                     <h4>🏆 Achievements</h4>
 
-                    {unlockedAchievements.length > 0 ? (
-                      unlockedAchievements.map(achievement => (
-                        <span
+                    {unlockedHabitAchievements.length > 0 ? (
+                      unlockedHabitAchievements.map((achievement, index) => (
+                        <motion.span
                           className="achievement-badge"
-                          key={achievement.days}
+                          key={achievement.id}
+                          initial={{
+                            opacity: 0,
+                            scale: 0.5,
+                            y: 15
+                          }}
+                          animate={{
+                            opacity: 1,
+                            scale: 1,
+                            y: 0
+                          }}
+                          transition={{
+                            duration: 0.5,
+                            delay: index * 0.15,
+                            type: "spring",
+                            stiffness: 200
+                          }}
+                          whileHover={{ scale: 1.1 }}
                         >
                           {achievement.title}
-                        </span>
+                        </motion.span>
                       ))
                     ) : (
                       <p>Keep going! Your first badge is 3 days away.</p>

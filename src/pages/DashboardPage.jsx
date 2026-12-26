@@ -1,5 +1,5 @@
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector, useDispatch, useStore } from "react-redux";
 
@@ -208,6 +208,9 @@ function DashboardPage() {
   // Edit state
   const [editId, setEditId] = useState(null);
 
+  // Reference for automatic form scrolling
+  const formRef = useRef(null);
+
   // Persistence state
   const [loadedUserEmail, setLoadedUserEmail] = useState(null);
 
@@ -309,11 +312,18 @@ function DashboardPage() {
     setDescription("");
   }
 
-  // Edit habit
+  // Edit habit and automatically scroll to form
   function handleEdit(habit) {
     setHabitName(habit.name);
     setDescription(habit.description);
     setEditId(habit.id);
+
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }, 100);
 
     showToast("Ready to edit your habit! ✏️");
   }
@@ -575,7 +585,10 @@ function DashboardPage() {
       </section>
 
       {/* ADD / EDIT HABIT FORM */}
-      <section className="form-card space-y-5 rounded-xl p-5 sm:p-6">
+      <section
+        ref={formRef}
+        className="form-card space-y-5 rounded-xl p-5 sm:p-6"
+      >
         <div>
           <h3 className="text-xl font-semibold">
             {editId !== null ? "Edit Habit ✏️" : "Add New Habit ✨"}

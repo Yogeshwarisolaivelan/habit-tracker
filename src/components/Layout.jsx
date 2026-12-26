@@ -13,7 +13,10 @@ import { setHabits } from "../features/habits/habitsSlice";
 import { clearTrackingRecords } from "../features/tracking/trackingSlice";
 import { resetAchievements } from "../features/achievements/achievementsSlice";
 
-import { saveUserHabits } from "../app/localStorage";
+import {
+  saveUserHabits,
+  saveUserAchievements
+} from "../app/localStorage";
 
 import "../App.css";
 
@@ -21,23 +24,28 @@ function Layout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Get current habits from Redux
   const habits = useSelector(state => state.habits.habits);
 
-  // Get logged-in user
+  const achievements = useSelector(
+    state => state.achievements.unlockedAchievements
+  );
+
   const { currentUser } = useUser();
 
-  // Get today's date
   const today = useToday();
 
-  // Logout handler
   function handleLogout() {
-    // Save current user's habits before logout
     if (currentUser?.email) {
+      // Save current user's data
       saveUserHabits(currentUser.email, habits);
+
+      saveUserAchievements(
+        currentUser.email,
+        achievements
+      );
     }
 
-    // Remove saved login session
+    // Remove login session
     localStorage.removeItem("habitCurrentUser");
 
     // Clear user-specific Redux data
@@ -45,10 +53,10 @@ function Layout() {
     dispatch(clearTrackingRecords());
     dispatch(resetAchievements());
 
-    // Clear authentication state
+    // Clear authentication
     dispatch(logout());
 
-    // Navigate to login page
+    // Navigate to login
     navigate("/login", { replace: true });
   }
 

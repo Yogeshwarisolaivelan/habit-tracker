@@ -5,14 +5,56 @@ import { useNavigate } from "react-router-dom";
 
 import { login } from "./authSlice";
 import { setHabits } from "../habits/habitsSlice";
+import { setUnlockedAchievements } from "../achievements/achievementsSlice";
 
-import { loadUserHabits } from "../../app/localStorage";
+import {
+  loadUserHabits,
+  loadUserAchievements
+} from "../../app/localStorage";
+
+// Eye / Eye-off icon
+function EyeIcon({ visible }) {
+  return visible ? (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+      <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a15 15 0 0 1-3 3.8" />
+      <path d="M6.6 6.6C4.2 8.1 3 12 3 12s4 7 9 7a9.8 9.8 0 0 0 4-.8" />
+    </svg>
+  ) : (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
 
 function Auth() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [isRegister, setIsRegister] = useState(true);
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +63,6 @@ function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Password strength indicator
   const passwordStrength =
     password.length < 8
       ? "Weak"
@@ -35,18 +76,27 @@ function Auth() {
     strong: "text-green-500"
   };
 
-  // Load selected user's habits and login
-  function loadHabitsForUser(user) {
-    const userHabits = loadUserHabits(user.email);
+  // Load all data belonging to the selected user
+  function loadUserData(user) {
+    const safeUser = {
+      name: user.name,
+      email: user.email
+    };
 
-    dispatch(setHabits(userHabits));
+    dispatch(setHabits(loadUserHabits(user.email)));
+
+    dispatch(
+      setUnlockedAchievements(
+        loadUserAchievements(user.email)
+      )
+    );
 
     localStorage.setItem(
       "habitCurrentUser",
-      JSON.stringify(user)
+      JSON.stringify(safeUser)
     );
 
-    dispatch(login(user));
+    dispatch(login(safeUser));
   }
 
   function handleSubmit(e) {
@@ -56,17 +106,17 @@ function Auth() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (isRegister && !cleanName) {
-      alert("Please enter your name");
+      alert("Please enter your name.");
       return;
     }
 
     if (!cleanEmail) {
-      alert("Please enter your email");
+      alert("Please enter your email.");
       return;
     }
 
     if (password.length < 8) {
-      alert("Password must contain at least 8 characters");
+      alert("Password must contain at least 8 characters.");
       return;
     }
 
@@ -86,14 +136,15 @@ function Auth() {
         users = [];
       }
     } catch (error) {
-      console.error("Error reading users:", error);
+      console.error("Error reading accounts:", error);
       alert("Unable to read saved accounts.");
       return;
     }
 
     if (isRegister) {
       const existingUser = users.find(
-        user => user.email === cleanEmail
+        user =>
+          user.email?.toLowerCase() === cleanEmail
       );
 
       if (existingUser) {
@@ -101,6 +152,8 @@ function Auth() {
         return;
       }
 
+      // Demo-only frontend account record.
+      // Never use real passwords with this storage approach.
       const newUser = {
         name: cleanName,
         email: cleanEmail,
@@ -115,18 +168,19 @@ function Auth() {
           JSON.stringify(users)
         );
       } catch (error) {
-        console.error("Error saving user:", error);
+        console.error("Error saving account:", error);
         alert("Unable to save account.");
         return;
       }
 
-      loadHabitsForUser(newUser);
+      loadUserData(newUser);
 
       alert("Registration successful!");
 
     } else {
       const existingUser = users.find(
-        user => user.email === cleanEmail
+        user =>
+          user.email?.toLowerCase() === cleanEmail
       );
 
       if (!existingUser) {
@@ -139,28 +193,31 @@ function Auth() {
         return;
       }
 
-      loadHabitsForUser(existingUser);
+      loadUserData(existingUser);
 
       alert("Login successful!");
     }
 
-    // Clear form fields
+    // Clear form
     setName("");
     setEmail("");
     setPassword("");
     setConfirmPassword("");
+
     setShowPassword(false);
     setShowConfirmPassword(false);
 
-    navigate("/dashboard");
+    navigate("/dashboard", { replace: true });
   }
 
   function switchMode() {
     setIsRegister(!isRegister);
+
     setName("");
     setEmail("");
     setPassword("");
     setConfirmPassword("");
+
     setShowPassword(false);
     setShowConfirmPassword(false);
   }
@@ -170,7 +227,6 @@ function Auth() {
 
       <div className="auth-card w-full max-w-md space-y-5 rounded-2xl p-6 shadow-xl sm:p-8">
 
-        {/* Heading */}
         <header className="space-y-2 text-center">
           <h1 className="text-2xl font-bold sm:text-3xl">
             Habit Tracker 🎯
@@ -185,7 +241,6 @@ function Auth() {
           {isRegister ? "Create Account" : "Welcome Back"}
         </h2>
 
-        {/* Authentication Form */}
         <form
           onSubmit={handleSubmit}
           className="flex flex-col gap-4"
@@ -225,16 +280,19 @@ function Auth() {
             />
 
             <button
-              className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium"
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              className="shrink-0 rounded-lg p-2 hover:opacity-70"
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
             >
-              {showPassword ? "Hide" : "Show"}
+              <EyeIcon visible={showPassword} />
             </button>
 
           </div>
 
-          {/* Password Strength */}
+          {/* Password strength */}
           {isRegister && password.length > 0 && (
             <p
               className={`text-sm font-medium ${
@@ -245,13 +303,15 @@ function Auth() {
             </p>
           )}
 
-          {/* Confirm Password */}
+          {/* Confirm password */}
           {isRegister && (
             <div className="password-field flex w-full items-center gap-2">
 
               <input
                 className="min-w-0 flex-1 rounded-lg px-4 py-3"
-                type={showConfirmPassword ? "text" : "password"}
+                type={
+                  showConfirmPassword ? "text" : "password"
+                }
                 placeholder="Confirm Password"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
@@ -259,19 +319,23 @@ function Auth() {
               />
 
               <button
-                className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium"
                 type="button"
                 onClick={() =>
                   setShowConfirmPassword(!showConfirmPassword)
                 }
+                className="shrink-0 rounded-lg p-2 hover:opacity-70"
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
               >
-                {showConfirmPassword ? "Hide" : "Show"}
+                <EyeIcon visible={showConfirmPassword} />
               </button>
 
             </div>
           )}
 
-          {/* Submit */}
           <button
             className="w-full rounded-lg px-5 py-3 font-semibold transition hover:opacity-90 active:scale-95"
             type="submit"
@@ -281,7 +345,6 @@ function Auth() {
 
         </form>
 
-        {/* Switch Login / Register */}
         <div className="flex flex-wrap items-center justify-center gap-2 text-center text-sm">
 
           <p>

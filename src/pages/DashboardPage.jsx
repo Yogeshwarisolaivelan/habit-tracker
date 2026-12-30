@@ -1,4 +1,3 @@
-
 import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector, useDispatch, useStore } from "react-redux";
@@ -37,6 +36,8 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import ConfirmModal from "../components/ConfirmModal";
 import HabitCalendar from "../features/habits/HabitCalendar";
 
+const DEFAULT_COLOR = "#6366f1";
+
 // Achievement milestones
 const ACHIEVEMENTS = [
   { id: 1, days: 3, title: "🥉 3 Day Starter" },
@@ -56,16 +57,22 @@ function getToday() {
   return `${year}-${month}-${day}`;
 }
 
-// Validate and normalize completion dates
+// Validate habit name: English letters and single spaces only
+function isValidHabitName(name) {
+  return /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(name.trim());
+}
+
+// Validate completion dates
 function getValidDates(dates) {
   if (!Array.isArray(dates)) return [];
 
   return [
     ...new Set(
       dates.filter(date => {
-        if (typeof date !== "string") return false;
-
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (
+          typeof date !== "string" ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(date)
+        ) {
           return false;
         }
 
@@ -89,7 +96,7 @@ function getDayNumber(dateString) {
   );
 }
 
-// Convert saved habits into tracking records
+// Convert habits into tracking records
 function createTrackingRecords(habits) {
   return habits.flatMap(habit =>
     getValidDates(habit.completedDates).map(date => ({
@@ -104,8 +111,9 @@ function createTrackingRecords(habits) {
 function calculateStreak(dates) {
   const todayNumber = getDayNumber(getToday());
 
-  const sortedDates = getValidDates(dates)
-    .filter(date => getDayNumber(date) <= todayNumber);
+  const sortedDates = getValidDates(dates).filter(
+    date => getDayNumber(date) <= todayNumber
+  );
 
   if (sortedDates.length === 0) return 0;
 
@@ -160,10 +168,29 @@ function calculateCurrentStreak(dates, today = getToday()) {
 function normalizeHabits(habits) {
   if (!Array.isArray(habits)) return [];
 
-  return habits.map(habit => ({
-    ...habit,
-    completedDates: getValidDates(habit.completedDates)
-  }));
+  return habits
+    .filter(
+      habit =>
+        habit &&
+        habit.id !== undefined &&
+        habit.id !== null &&
+        typeof habit.name === "string" &&
+        habit.name.trim()
+    )
+    .map(habit => ({
+      ...habit,
+      name: habit.name.trim(),
+      description:
+        typeof habit.description === "string"
+          ? habit.description.trim()
+          : "",
+      color:
+        typeof habit.color === "string" &&
+        /^#[0-9a-fA-F]{6}$/.test(habit.color)
+          ? habit.color
+          : DEFAULT_COLOR,
+      completedDates: getValidDates(habit.completedDates)
+    }));
 }
 
 function DashboardPage() {
@@ -179,17 +206,15 @@ function DashboardPage() {
   const { currentUser } = useUser();
   const { showToast } = useToast();
 
-  // Automatically update today's date
+  // Today's date
   const [today, setToday] = useState(getToday);
 
   useEffect(() => {
     const interval = setInterval(() => {
       const currentDate = getToday();
 
-      setToday(previousDate =>
-        previousDate === currentDate
-          ? previousDate
-          : currentDate
+      setToday(previous =>
+        previous === currentDate ? previous : currentDate
       );
     }, 30000);
 
@@ -199,6 +224,7 @@ function DashboardPage() {
   // Form state
   const [habitName, setHabitName] = useState("");
   const [description, setDescription] = useState("");
+  const [habitColor, setHabitColor] = useState(DEFAULT_COLOR);
 
   // Search, filter and sort
   const [search, setSearch] = useState("");
@@ -208,16 +234,13 @@ function DashboardPage() {
   // Edit state
   const [editId, setEditId] = useState(null);
 
-  // Reference for automatic form scrolling
   const formRef = useRef(null);
 
   // Persistence state
   const [loadedUserEmail, setLoadedUserEmail] = useState(null);
-
-  // Loading state
   const [isLoading, setIsLoading] = useState(true);
 
-  // Confirmation modal state
+  // Delete confirmation state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [habitToDelete, setHabitToDelete] = useState(null);
 
@@ -275,12 +298,30 @@ function DashboardPage() {
     }
   }, [unlockedAchievements, currentUser?.email, loadedUserEmail]);
 
+  // Reset form
+  function resetForm() {
+    setHabitName("");
+    setDescription("");
+    setHabitColor(DEFAULT_COLOR);
+    setEditId(null);
+  }
+
   // Add or update habit
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (!habitName.trim()) {
+    const trimmedName = habitName.trim();
+
+    if (!trimmedName) {
       showToast("Please enter a habit name!", "error");
+      return;
+    }
+
+    if (!isValidHabitName(trimmedName)) {
+      showToast(
+        "Habit name must contain only letters and spaces!",
+        "error"
+      );
       return;
     }
 
@@ -288,19 +329,20 @@ function DashboardPage() {
       dispatch(
         editHabit({
           id: editId,
-          name: habitName.trim(),
-          description: description.trim()
+          name: trimmedName,
+          description: description.trim(),
+          color: habitColor
         })
       );
 
       showToast("Habit updated successfully! ✨");
-      setEditId(null);
     } else {
       dispatch(
         addHabit({
           id: Date.now(),
-          name: habitName.trim(),
+          name: trimmedName,
           description: description.trim(),
+          color: habitColor,
           completedDates: []
         })
       );
@@ -308,14 +350,19 @@ function DashboardPage() {
       showToast("New habit added successfully! 🎉");
     }
 
-    setHabitName("");
-    setDescription("");
+    resetForm();
   }
 
-  // Edit habit and automatically scroll to form
+  // Edit habit
   function handleEdit(habit) {
     setHabitName(habit.name);
-    setDescription(habit.description);
+    setDescription(habit.description || "");
+    setHabitColor(
+      /^#[0-9a-fA-F]{6}$/.test(habit.color || "")
+        ? habit.color
+        : DEFAULT_COLOR
+    );
+
     setEditId(habit.id);
 
     setTimeout(() => {
@@ -330,17 +377,14 @@ function DashboardPage() {
 
   // Cancel editing
   function handleCancelEdit() {
-    setHabitName("");
-    setDescription("");
-    setEditId(null);
-
+    resetForm();
     showToast("Editing cancelled.");
   }
 
-  // Open confirmation modal
+  // Open delete confirmation
   function handleDelete(id) {
     const selectedHabit = habits.find(
-      habit => habit.id === id
+      habit => String(habit.id) === String(id)
     );
 
     if (!selectedHabit) return;
@@ -349,12 +393,13 @@ function DashboardPage() {
     setShowDeleteModal(true);
   }
 
-  // Confirm deletion and synchronize tracking
+  // Confirm deletion
   function confirmDelete() {
     if (!habitToDelete) return;
 
     const remainingHabits = habits.filter(
-      habit => habit.id !== habitToDelete.id
+      habit =>
+        String(habit.id) !== String(habitToDelete.id)
     );
 
     dispatch(deleteHabit(habitToDelete.id));
@@ -365,16 +410,14 @@ function DashboardPage() {
       )
     );
 
+    if (String(editId) === String(habitToDelete.id)) {
+      resetForm();
+    }
+
     showToast("Habit deleted successfully! 🗑️");
 
     setShowDeleteModal(false);
     setHabitToDelete(null);
-
-    if (editId === habitToDelete.id) {
-      setHabitName("");
-      setDescription("");
-      setEditId(null);
-    }
   }
 
   // Cancel deletion
@@ -383,9 +426,11 @@ function DashboardPage() {
     setHabitToDelete(null);
   }
 
-  // Toggle completion and synchronize Redux slices
+  // Toggle habit completion
   function handleToggle(id) {
-    const habit = habits.find(item => item.id === id);
+    const habit = habits.find(
+      item => String(item.id) === String(id)
+    );
 
     if (!habit) return;
 
@@ -394,6 +439,7 @@ function DashboardPage() {
     );
 
     const alreadyCompleted = completedDates.includes(today);
+
     const newCompletedStatus = !alreadyCompleted;
 
     const updatedDates = newCompletedStatus
@@ -430,7 +476,9 @@ function DashboardPage() {
         .getState()
         .achievements
         .unlockedAchievements
-        .filter(item => !previouslyUnlocked.has(item.id));
+        .filter(
+          item => !previouslyUnlocked.has(item.id)
+        );
 
       newlyUnlocked.forEach(achievement => {
         showToast(
@@ -446,12 +494,13 @@ function DashboardPage() {
     }
   }
 
-  // Calculate today's completion
+  // Today's completion
   const completedHabits = habits.filter(habit =>
     getValidDates(habit.completedDates).includes(today)
   );
 
-  const pendingHabits = habits.length - completedHabits.length;
+  const pendingHabits =
+    habits.length - completedHabits.length;
 
   const progress = habits.length
     ? Math.round(
@@ -484,7 +533,7 @@ function DashboardPage() {
     }
 
     if (sort === "newest") {
-      result.sort((a, b) => b.id - a.id);
+      result.sort((a, b) => Number(b.id) - Number(a.id));
     }
 
     return result;
@@ -495,19 +544,19 @@ function DashboardPage() {
   }
 
   return (
-    <main className="dashboard mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 text-slate-800 dark:text-slate-100 sm:px-6 lg:px-8">
 
       {/* DASHBOARD HEADING */}
       <header className="space-y-2 text-center sm:text-left">
-        <h2 className="text-2xl font-bold sm:text-3xl">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
           Progress Dashboard 🎯
         </h2>
 
-        <p className="text-sm sm:text-base">
+        <p className="text-sm text-slate-600 dark:text-slate-300 sm:text-base">
           Welcome, {currentUser?.name || "User"}!
         </p>
 
-        <p className="text-sm">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           📅 Today: {today}
         </p>
       </header>
@@ -517,41 +566,59 @@ function DashboardPage() {
         aria-label="Habit summary"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="stat-card flex flex-col items-center gap-2 rounded-xl p-5 text-center">
-          <h3 className="text-sm font-medium">Total Habits</h3>
-          <p className="text-3xl font-bold">{habits.length}</p>
-        </div>
+        {[
+          {
+            title: "Total Habits",
+            value: habits.length,
+            icon: "🎯"
+          },
+          {
+            title: "Completed",
+            value: completedHabits.length,
+            icon: "✅"
+          },
+          {
+            title: "Pending",
+            value: pendingHabits,
+            icon: "⏳"
+          },
+          {
+            title: "Progress",
+            value: `${progress}%`,
+            icon: "📈"
+          }
+        ].map(item => (
+          <div
+            key={item.title}
+            className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800"
+          >
+            <span className="text-2xl">{item.icon}</span>
 
-        <div className="stat-card flex flex-col items-center gap-2 rounded-xl p-5 text-center">
-          <h3 className="text-sm font-medium">Completed</h3>
-          <p className="text-3xl font-bold">{completedHabits.length}</p>
-        </div>
+            <h3 className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {item.title}
+            </h3>
 
-        <div className="stat-card flex flex-col items-center gap-2 rounded-xl p-5 text-center">
-          <h3 className="text-sm font-medium">Pending</h3>
-          <p className="text-3xl font-bold">{pendingHabits}</p>
-        </div>
-
-        <div className="stat-card flex flex-col items-center gap-2 rounded-xl p-5 text-center">
-          <h3 className="text-sm font-medium">Progress</h3>
-          <p className="text-3xl font-bold">{progress}%</p>
-        </div>
+            <p className="text-3xl font-bold text-slate-900 dark:text-white">
+              {item.value}
+            </p>
+          </div>
+        ))}
       </section>
 
       {/* TODAY'S PROGRESS */}
-      <section className="progress-section space-y-4 rounded-xl p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold sm:text-xl">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white sm:text-xl">
             Today's Progress
           </h3>
 
-          <span className="text-sm font-bold">
+          <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
             {completedHabits.length}/{habits.length} completed
           </span>
         </div>
 
         <div
-          className="progress-track h-4 w-full overflow-hidden rounded-full"
+          className="h-4 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
           role="progressbar"
           aria-valuenow={progress}
           aria-valuemin={0}
@@ -559,19 +626,19 @@ function DashboardPage() {
           aria-label="Today's habit completion"
         >
           <motion.div
-            className="progress-fill h-full rounded-full"
+            className="h-full rounded-full bg-indigo-600"
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5 }}
           />
         </div>
 
-        <p className="text-sm font-medium text-right">
+        <p className="text-right text-sm font-bold text-indigo-600 dark:text-indigo-400">
           {progress}% completed
         </p>
 
         {progress === 100 && habits.length > 0 && (
           <motion.div
-            className="completion-message space-y-2 rounded-xl p-5 text-center"
+            className="space-y-2 rounded-xl border border-green-200 bg-green-50 p-5 text-center text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-200"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4 }}
@@ -579,22 +646,25 @@ function DashboardPage() {
             <h2 className="text-2xl font-bold">
               🎉 Amazing Work!
             </h2>
+
             <p>All habits completed today!</p>
           </motion.div>
         )}
       </section>
 
-      {/* ADD / EDIT HABIT FORM */}
+      {/* ADD / EDIT HABIT */}
       <section
         ref={formRef}
-        className="form-card space-y-5 rounded-xl p-5 sm:p-6"
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6"
       >
         <div>
-          <h3 className="text-xl font-semibold">
-            {editId !== null ? "Edit Habit ✏️" : "Add New Habit ✨"}
+          <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+            {editId !== null
+              ? "Edit Habit ✏️"
+              : "Add New Habit ✨"}
           </h3>
 
-          <p className="mt-1 text-sm">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {editId !== null
               ? "Update your habit details."
               : "Create a new habit and start building consistency."}
@@ -603,27 +673,75 @@ function DashboardPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              className="w-full min-w-0 rounded-lg px-4 py-3"
-              type="text"
-              placeholder="Habit name"
-              value={habitName}
-              onChange={event => setHabitName(event.target.value)}
-              required
-            />
+            <div className="space-y-2">
+              <label
+                htmlFor="habit-name"
+                className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              >
+                Habit name
+              </label>
+
+              <input
+                id="habit-name"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:focus:ring-indigo-900"
+                type="text"
+                placeholder="Example: Daily coding"
+                value={habitName}
+                onChange={event =>
+                  setHabitName(event.target.value)
+                }
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="habit-description"
+                className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              >
+                Description
+              </label>
+
+              <input
+                id="habit-description"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:focus:ring-indigo-900"
+                type="text"
+                placeholder="Example: Practise coding daily"
+                value={description}
+                onChange={event =>
+                  setDescription(event.target.value)
+                }
+              />
+            </div>
+          </div>
+
+          {/* HABIT COLOUR PICKER */}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900">
+            <label
+              htmlFor="habit-color"
+              className="text-sm font-semibold text-slate-700 dark:text-slate-200"
+            >
+              🎨 Habit colour
+            </label>
 
             <input
-              className="w-full min-w-0 rounded-lg px-4 py-3"
-              type="text"
-              placeholder="Description"
-              value={description}
-              onChange={event => setDescription(event.target.value)}
+              id="habit-color"
+              type="color"
+              value={habitColor}
+              onChange={event =>
+                setHabitColor(event.target.value)
+              }
+              className="h-10 w-14 cursor-pointer rounded-md border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-800"
             />
+
+            <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              {habitColor.toUpperCase()}
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <button
-              className="add-btn rounded-lg px-5 py-3 font-medium transition"
+              className="rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-slate-800"
               type="submit"
             >
               {editId !== null ? "Update Habit" : "Add Habit"}
@@ -631,7 +749,7 @@ function DashboardPage() {
 
             {editId !== null && (
               <button
-                className="cancel-btn rounded-lg px-5 py-3 font-medium transition"
+                className="rounded-lg border border-slate-300 bg-slate-100 px-5 py-3 font-semibold text-slate-700 transition hover:bg-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                 type="button"
                 onClick={handleCancelEdit}
               >
@@ -645,20 +763,22 @@ function DashboardPage() {
       {/* SEARCH, FILTER AND SORT */}
       <section
         aria-label="Habit search and filters"
-        className="habit-controls grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <input
-          className="w-full min-w-0 rounded-lg px-4 py-3 lg:col-span-2"
+          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-900 lg:col-span-2"
           type="text"
           placeholder="🔍 Search habits..."
           value={search}
           onChange={event => setSearch(event.target.value)}
+          aria-label="Search habits"
         />
 
         <select
-          className="w-full min-w-0 rounded-lg px-4 py-3"
+          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
           value={filter}
           onChange={event => setFilter(event.target.value)}
+          aria-label="Filter habits"
         >
           <option value="all">All Habits</option>
           <option value="completed">Completed</option>
@@ -666,9 +786,10 @@ function DashboardPage() {
         </select>
 
         <select
-          className="w-full min-w-0 rounded-lg px-4 py-3"
+          className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
           value={sort}
           onChange={event => setSort(event.target.value)}
+          aria-label="Sort habits"
         >
           <option value="newest">Newest First</option>
           <option value="name">Name A-Z</option>
@@ -676,43 +797,44 @@ function DashboardPage() {
       </section>
 
       {/* HABIT CARDS */}
-      <section className="habits-section space-y-5">
+      <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold sm:text-2xl">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
             Your Habits
           </h2>
 
-          <span className="text-sm font-semibold">
+          <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
             {sortedHabits.length} habits
           </span>
         </div>
 
         {sortedHabits.length === 0 ? (
-          <p className="no-habits rounded-xl p-6 text-center">
-            No matching habits found.
-          </p>
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            <p className="text-3xl">📝</p>
+            <p className="mt-2 font-medium">
+              No matching habits found.
+            </p>
+            <p className="mt-1 text-sm">
+              Try another search or add a new habit.
+            </p>
+          </div>
         ) : (
-          <div className="habits-grid grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
             {sortedHabits.map(habit => {
               const completedDates = getValidDates(
                 habit.completedDates
               );
 
-              const completedToday = completedDates.includes(today);
+              const completedToday =
+                completedDates.includes(today);
 
-              const longestStreak = calculateStreak(
-                completedDates
-              );
+              const longestStreak =
+                calculateStreak(completedDates);
 
-              const currentStreak = calculateCurrentStreak(
-                completedDates,
-                today
-              );
-
-              const unlockedHabitAchievements =
-                ACHIEVEMENTS.filter(
-                  achievement =>
-                    longestStreak >= achievement.days
+              const currentStreak =
+                calculateCurrentStreak(
+                  completedDates,
+                  today
                 );
 
               return (
@@ -726,24 +848,26 @@ function DashboardPage() {
                 >
                   {/* STREAK INFORMATION */}
                   <motion.div
-                    className="streak-info flex flex-col gap-2"
+                    className="flex flex-col gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-700/50 dark:text-slate-200"
                     key={`${habit.id}-${currentStreak}-${longestStreak}`}
                     initial={{ opacity: 0.5, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35 }}
                   >
                     <p>
-                      ⚡ Current Streak: {currentStreak} days
+                      ⚡ Current Streak:{" "}
+                      <strong>{currentStreak} days</strong>
                     </p>
 
                     <p>
-                      🔥 Longest Streak: {longestStreak} days
+                      🔥 Longest Streak:{" "}
+                      <strong>{longestStreak} days</strong>
                     </p>
                   </motion.div>
 
                   {/* HABIT CALENDAR */}
-                  <div className="calendar-section space-y-3">
-                    <h4 className="font-semibold">
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-slate-800 dark:text-slate-100">
                       📅 Habit History
                     </h4>
 
@@ -752,54 +876,67 @@ function DashboardPage() {
                     />
                   </div>
 
-                  {/* ACHIEVEMENTS */}
-                  <div className="achievements space-y-3">
-                    <h4 className="font-semibold">
-                      🏆 Achievements
-                    </h4>
+                  {/* ALL ACHIEVEMENTS */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-semibold text-slate-800 dark:text-slate-100">
+                        🏆 Achievements
+                      </h4>
 
-                    <AnimatePresence mode="popLayout">
-                      {unlockedHabitAchievements.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {unlockedHabitAchievements.map(
-                            (achievement, index) => (
-                              <motion.span
-                                className="achievement-badge inline-flex rounded-full px-3 py-1 text-sm"
-                                key={achievement.id}
-                                layout
-                                initial={{
-                                  opacity: 0,
-                                  scale: 0.5,
-                                  y: 15
-                                }}
-                                animate={{
-                                  opacity: 1,
-                                  scale: 1,
-                                  y: 0
-                                }}
-                                exit={{
-                                  opacity: 0,
-                                  scale: 0.5
-                                }}
-                                transition={{
-                                  duration: 0.4,
-                                  delay: index * 0.1,
-                                  type: "spring",
-                                  stiffness: 200
-                                }}
-                                whileHover={{ scale: 1.1 }}
-                              >
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {
+                          ACHIEVEMENTS.filter(
+                            achievement =>
+                              longestStreak >= achievement.days
+                          ).length
+                        } / {ACHIEVEMENTS.length} unlocked
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2">
+                      <AnimatePresence mode="popLayout">
+                        {ACHIEVEMENTS.map(achievement => {
+                          const isUnlocked =
+                            longestStreak >= achievement.days;
+
+                          return (
+                            <motion.div
+                              key={achievement.id}
+                              layout
+                              initial={{
+                                opacity: 0,
+                                y: 8
+                              }}
+                              animate={{
+                                opacity: 1,
+                                y: 0
+                              }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.3 }}
+                              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${
+                                isUnlocked
+                                  ? "border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-200"
+                                  : "border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-700/50 dark:text-slate-400"
+                              }`}
+                              aria-label={`${achievement.title}: ${
+                                isUnlocked ? "Unlocked" : "Locked"
+                              }`}
+                            >
+                              <span className="font-medium">
+                                {isUnlocked ? "🏆" : "🔒"}{" "}
                                 {achievement.title}
-                              </motion.span>
-                            )
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-sm">
-                          Keep going! Your first badge is 3 days away.
-                        </p>
-                      )}
-                    </AnimatePresence>
+                              </span>
+
+                              <span className="text-xs font-semibold">
+                                {isUnlocked
+                                  ? "Unlocked"
+                                  : `${achievement.days} days`}
+                              </span>
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </div>
                   </div>
                 </HabitCard>
               );
@@ -808,7 +945,7 @@ function DashboardPage() {
         )}
       </section>
 
-      {/* CONFIRMATION MODAL */}
+      {/* DELETE CONFIRMATION */}
       <ConfirmModal
         isOpen={showDeleteModal}
         habitName={habitToDelete?.name}

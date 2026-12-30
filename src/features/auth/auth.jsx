@@ -25,6 +25,7 @@ function EyeIcon({ visible }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       <path d="M3 3l18 18" />
       <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
@@ -42,6 +43,7 @@ function EyeIcon({ visible }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
       <circle cx="12" cy="12" r="3" />
@@ -67,8 +69,8 @@ function Auth() {
     password.length < 8
       ? "Weak"
       : password.length < 12
-      ? "Medium"
-      : "Strong";
+        ? "Medium"
+        : "Strong";
 
   const strengthColor = {
     weak: "text-red-500",
@@ -222,17 +224,20 @@ function Auth() {
     setShowConfirmPassword(false);
   }
 
-  return (
-    <main className="auth-container flex min-h-screen w-full items-center justify-center px-4 py-8">
+  const inputClasses =
+    "w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--app-bg)] px-4 py-3 text-[var(--text-color)] outline-none transition placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20";
 
-      <div className="auth-card w-full max-w-md space-y-5 rounded-2xl p-6 shadow-xl sm:p-8">
+  return (
+    <main className="flex min-h-screen w-full items-center justify-center bg-[var(--app-bg)] px-4 py-8 text-[var(--text-color)]">
+
+      <div className="w-full max-w-md space-y-5 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-6 text-[var(--text-color)] shadow-xl sm:p-8">
 
         <header className="space-y-2 text-center">
           <h1 className="text-2xl font-bold sm:text-3xl">
             Habit Tracker 🎯
           </h1>
 
-          <p className="text-sm">
+          <p className="text-sm text-[var(--text-color)] opacity-75">
             Build better habits, one day at a time.
           </p>
         </header>
@@ -245,10 +250,9 @@ function Auth() {
           onSubmit={handleSubmit}
           className="flex flex-col gap-4"
         >
-
           {isRegister && (
             <input
-              className="w-full min-w-0 rounded-lg px-4 py-3"
+              className={inputClasses}
               type="text"
               placeholder="Your Name"
               value={name}
@@ -258,7 +262,7 @@ function Auth() {
           )}
 
           <input
-            className="w-full min-w-0 rounded-lg px-4 py-3"
+            className={inputClasses}
             type="email"
             placeholder="Email Address"
             value={email}
@@ -267,10 +271,10 @@ function Auth() {
           />
 
           {/* Password */}
-          <div className="password-field flex w-full items-center gap-2">
+          <div className="flex w-full items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--app-bg)] px-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
 
             <input
-              className="min-w-0 flex-1 rounded-lg px-4 py-3"
+              className="min-w-0 flex-1 bg-transparent px-2 py-3 text-[var(--text-color)] outline-none placeholder:text-gray-400"
               type={showPassword ? "text" : "password"}
               placeholder="Password (minimum 8 characters)"
               value={password}
@@ -282,7 +286,7 @@ function Auth() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="shrink-0 rounded-lg p-2 hover:opacity-70"
+              className="shrink-0 rounded-lg p-2 text-[var(--text-color)] transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-indigo-500"
               aria-label={
                 showPassword ? "Hide password" : "Show password"
               }
@@ -305,10 +309,10 @@ function Auth() {
 
           {/* Confirm password */}
           {isRegister && (
-            <div className="password-field flex w-full items-center gap-2">
+            <div className="flex w-full items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--app-bg)] px-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
 
               <input
-                className="min-w-0 flex-1 rounded-lg px-4 py-3"
+                className="min-w-0 flex-1 bg-transparent px-2 py-3 text-[var(--text-color)] outline-none placeholder:text-gray-400"
                 type={
                   showConfirmPassword ? "text" : "password"
                 }
@@ -323,7 +327,7 @@ function Auth() {
                 onClick={() =>
                   setShowConfirmPassword(!showConfirmPassword)
                 }
-                className="shrink-0 rounded-lg p-2 hover:opacity-70"
+                className="shrink-0 rounded-lg p-2 text-[var(--text-color)] transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-indigo-500"
                 aria-label={
                   showConfirmPassword
                     ? "Hide confirm password"
@@ -337,7 +341,7 @@ function Auth() {
           )}
 
           <button
-            className="w-full rounded-lg px-5 py-3 font-semibold transition hover:opacity-90 active:scale-95"
+            className="w-full rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
             type="submit"
           >
             {isRegister ? "Register" : "Login"}
@@ -355,7 +359,7 @@ function Auth() {
 
           <button
             type="button"
-            className="switch-btn font-semibold underline underline-offset-4"
+            className="font-semibold text-indigo-600 underline underline-offset-4 transition hover:text-indigo-700 dark:text-indigo-400"
             onClick={switchMode}
           >
             {isRegister ? "Login" : "Register"}

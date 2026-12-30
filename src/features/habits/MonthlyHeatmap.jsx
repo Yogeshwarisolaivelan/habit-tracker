@@ -77,27 +77,35 @@ function MonthlyHeatmap({
       : "#25213a";
   }
 
+  const legendColors = [
+    "#eeeaf5",
+    "#ddd6fe",
+    "#a78bfa",
+    "#8b5cf6",
+    "#5b21b6"
+  ];
+
   return (
-    <section className="heatmap-card flex min-w-0 flex-col gap-5 rounded-xl p-4 sm:p-6">
+    <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-800">
 
       <div className="space-y-2">
-        <h2 className="text-xl font-bold sm:text-2xl">
+        <h2 className="text-xl font-bold text-slate-800 sm:text-2xl dark:text-white">
           🗓️ Monthly Habit Heatmap
         </h2>
 
-        <h3 className="heatmap-month-title text-base font-semibold">
+        <h3 className="text-base font-semibold text-indigo-600 dark:text-indigo-400">
           {monthName} {selectedYear}
         </h3>
       </div>
 
       <div
-        className="heatmap-grid grid w-full grid-cols-7 gap-1.5 sm:gap-3"
+        className="grid w-full grid-cols-7 gap-1.5 sm:gap-3"
         role="grid"
         aria-label={`${monthName} ${selectedYear} habit completion calendar`}
       >
         {weekdays.map(day => (
           <div
-            className="heatmap-weekday flex items-center justify-center py-2 text-xs font-bold sm:text-sm"
+            className="flex items-center justify-center py-2 text-xs font-bold text-slate-500 sm:text-sm dark:text-slate-300"
             key={day}
             role="columnheader"
           >
@@ -107,7 +115,7 @@ function MonthlyHeatmap({
 
         {Array.from({ length: firstDay }, (_, index) => (
           <div
-            className="heatmap-empty aspect-square"
+            className="aspect-square"
             key={`empty-${index}`}
             aria-hidden="true"
           />
@@ -120,7 +128,7 @@ function MonthlyHeatmap({
 
           return (
             <div
-              className="heatmap-day flex aspect-square min-w-0 items-center justify-center rounded-lg text-xs font-bold transition-transform duration-200 hover:scale-105 sm:text-sm"
+              className="flex aspect-square min-w-0 items-center justify-center rounded-lg text-xs font-bold shadow-sm transition-transform duration-200 hover:scale-105 sm:text-sm"
               key={day}
               title={
                 isFuture
@@ -145,27 +153,22 @@ function MonthlyHeatmap({
         })}
       </div>
 
-      <div className="heatmap-legend flex flex-wrap items-center justify-end gap-2 text-xs sm:gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs font-medium text-slate-600 sm:gap-3 dark:text-slate-300">
         <span>Less</span>
 
-        {[
-          "#eeeaf5",
-          "#ddd6fe",
-          "#a78bfa",
-          "#8b5cf6",
-          "#5b21b6"
-        ].map(color => (
+        {legendColors.map(color => (
           <span
             key={color}
-            className="legend-box inline-block h-3 w-3 rounded-sm"
+            className="inline-block h-3 w-3 rounded-sm ring-1 ring-black/10 dark:ring-white/20"
             style={{ backgroundColor: color }}
+            aria-label={`Completion level ${color}`}
           />
         ))}
 
         <span>More</span>
       </div>
 
-      <p className="heatmap-message text-sm leading-relaxed">
+      <p className="rounded-xl bg-indigo-50 p-3 text-sm leading-relaxed text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">
         Every square represents one day of your progress. 🌱
       </p>
 

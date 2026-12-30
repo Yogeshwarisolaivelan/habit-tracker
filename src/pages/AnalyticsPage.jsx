@@ -18,6 +18,7 @@ function isValidDate(date) {
   }
 
   const [year, month, day] = date.split("-").map(Number);
+
   const parsed = new Date(Date.UTC(year, month - 1, day));
 
   return (
@@ -33,8 +34,6 @@ function AnalyticsPage() {
   );
 
   const { currentUser } = useUser();
-
-  // Updates automatically when the local date changes
   const today = useToday();
 
   const [selectedMonth, setSelectedMonth] = useState(
@@ -82,9 +81,10 @@ function AnalyticsPage() {
     const habitStats = habits.map(habit => {
       const completedDates = [
         ...new Set(
-          (Array.isArray(habit.completedDates)
-            ? habit.completedDates
-            : []
+          (
+            Array.isArray(habit.completedDates)
+              ? habit.completedDates
+              : []
           ).filter(date => {
             if (!isValidDate(date)) return false;
 
@@ -109,20 +109,22 @@ function AnalyticsPage() {
       return {
         id: habit.id,
         name: habit.name,
+        color: habit.color || "#6366f1",
         count: completedDates.length
       };
     });
 
     const totalPossible = habits.length * daysToCount;
 
-    const completionRate = totalPossible > 0
-      ? Math.min(
-          100,
-          Math.round(
-            (totalCompletions / totalPossible) * 100
+    const completionRate =
+      totalPossible > 0
+        ? Math.min(
+            100,
+            Math.round(
+              (totalCompletions / totalPossible) * 100
+            )
           )
-        )
-      : 0;
+        : 0;
 
     const bestHabit = [...habitStats].sort(
       (a, b) => b.count - a.count
@@ -155,33 +157,46 @@ function AnalyticsPage() {
     currentUser?.name ||
     "User";
 
+  const selectClass =
+    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-indigo-400 dark:focus:ring-indigo-900";
+
+  const sectionClass =
+    "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-800";
+
   return (
-    <main className="analytics-page">
+    <main className="analytics-page mx-auto w-full max-w-7xl space-y-6 px-4 py-6 text-slate-800 sm:px-6 lg:px-8 dark:text-slate-100">
 
-      <div className="analytics-header">
-        <div>
-          <h1>📊 Analytics Dashboard</h1>
-          <p>Welcome, {displayName}!</p>
-          <p>
-            Track your progress and celebrate your consistency.
-          </p>
-        </div>
-      </div>
+      {/* HEADER */}
+      <header className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-lg sm:p-8">
+        <h1 className="text-2xl font-bold sm:text-3xl">
+          📊 Analytics Dashboard
+        </h1>
 
-      {/* MONTH AND YEAR SELECTION */}
+        <p className="mt-2 text-indigo-100">
+          Welcome, {displayName}!
+        </p>
 
-      <section className="analytics-filter">
+        <p className="mt-1 text-sm text-indigo-100">
+          Track your progress and celebrate your consistency.
+        </p>
+      </header>
 
-        <div>
-          <label htmlFor="analytics-month">
+      {/* MONTH AND YEAR FILTER */}
+      <section className={`${sectionClass} grid grid-cols-1 gap-5 sm:grid-cols-2`}>
+        <div className="space-y-2">
+          <label
+            htmlFor="analytics-month"
+            className="block text-sm font-semibold text-slate-700 dark:text-slate-200"
+          >
             Change Month
           </label>
 
           <select
             id="analytics-month"
+            className={selectClass}
             value={selectedMonth}
-            onChange={e =>
-              setSelectedMonth(Number(e.target.value))
+            onChange={event =>
+              setSelectedMonth(Number(event.target.value))
             }
           >
             {monthNames.map((month, index) => (
@@ -192,16 +207,20 @@ function AnalyticsPage() {
           </select>
         </div>
 
-        <div>
-          <label htmlFor="analytics-year">
+        <div className="space-y-2">
+          <label
+            htmlFor="analytics-year"
+            className="block text-sm font-semibold text-slate-700 dark:text-slate-200"
+          >
             Change Year
           </label>
 
           <select
             id="analytics-year"
+            className={selectClass}
             value={selectedYear}
-            onChange={e =>
-              setSelectedYear(Number(e.target.value))
+            onChange={event =>
+              setSelectedYear(Number(event.target.value))
             }
           >
             {Array.from(
@@ -214,61 +233,84 @@ function AnalyticsPage() {
             ))}
           </select>
         </div>
-
       </section>
 
       {/* MONTHLY OVERVIEW */}
-
-      <section className="analytics-overview">
-
-        <h2>
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold text-slate-800 dark:text-white">
           {monthNames[selectedMonth]} {selectedYear} Overview
         </h2>
 
-        <div className="analytics-cards">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              title: "Total Habits",
+              value: habits.length,
+              icon: "🎯",
+              color: "text-indigo-600 dark:text-indigo-400"
+            },
+            {
+              title: "Total Completions",
+              value: monthlyStats.totalCompletions,
+              icon: "✅",
+              color: "text-emerald-600 dark:text-emerald-400"
+            },
+            {
+              title: "Active Days",
+              value: monthlyStats.activeDays,
+              icon: "📅",
+              color: "text-sky-600 dark:text-sky-400"
+            },
+            {
+              title: "Completion Rate",
+              value: `${monthlyStats.completionRate}%`,
+              icon: "📈",
+              color: "text-violet-600 dark:text-violet-400"
+            }
+          ].map(item => (
+            <div
+              key={item.title}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md dark:border-slate-700 dark:bg-slate-800"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                  {item.title}
+                </h3>
 
-          <div className="analytics-card">
-            <h3>Total Habits</h3>
-            <p>{habits.length}</p>
-          </div>
+                <span className="text-2xl">{item.icon}</span>
+              </div>
 
-          <div className="analytics-card">
-            <h3>Total Completions</h3>
-            <p>{monthlyStats.totalCompletions}</p>
-          </div>
-
-          <div className="analytics-card">
-            <h3>Active Days</h3>
-            <p>{monthlyStats.activeDays}</p>
-          </div>
-
-          <div className="analytics-card">
-            <h3>Completion Rate</h3>
-            <p>{monthlyStats.completionRate}%</p>
-          </div>
-
+              <p className={`mt-3 text-3xl font-bold ${item.color}`}>
+                {item.value}
+              </p>
+            </div>
+          ))}
         </div>
-
       </section>
 
-      {/* BEST PERFORMING HABIT */}
+      {/* BEST HABIT */}
+      <section className={`${sectionClass} border-l-4 border-amber-400`}>
+        <h3 className="font-semibold text-slate-700 dark:text-slate-200">
+          🏆 Best Performing Habit
+        </h3>
 
-      <section className="analytics-card best-habit-card">
-        <h3>🏆 Best Performing Habit</h3>
-        <p>{monthlyStats.bestHabit}</p>
+        <p className="mt-2 text-xl font-bold text-amber-600 dark:text-amber-400">
+          {monthlyStats.bestHabit}
+        </p>
       </section>
 
-      {/* HABIT-WISE MONTHLY STATISTICS */}
-
-      <section className="analytics-section">
-
-        <h2>📈 Habit-wise Monthly Performance</h2>
+      {/* HABIT-WISE PERFORMANCE */}
+      <section className={`${sectionClass} space-y-5`}>
+        <h2 className="text-lg font-bold text-slate-800 dark:text-white">
+          📈 Habit-wise Monthly Performance
+        </h2>
 
         {monthlyStats.habitStats.length === 0 ? (
-          <p>No habits available yet.</p>
+          <p className="rounded-xl bg-slate-50 p-5 text-center text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+            No habits available yet.
+          </p>
         ) : (
-          <div className="analytics-habit-list">
-
+          <div className="space-y-6">
             {monthlyStats.habitStats.map((habit, index) => {
               const percentage =
                 monthlyStats.daysToCount > 0
@@ -279,40 +321,37 @@ function AnalyticsPage() {
 
               return (
                 <div
-                  className="analytics-habit-item"
                   key={habit.id ?? `${habit.name}-${index}`}
+                  className="space-y-3"
                 >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      {habit.name}
+                    </strong>
 
-                  <div className="analytics-habit-info">
-                    <strong>{habit.name}</strong>
-                    <span>
-                      {habit.count} completions
+                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                      {habit.count} completions · {percentage}%
                     </span>
                   </div>
 
-                  <div className="analytics-progress-track">
+                  <div className="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                     <div
-                      className="analytics-progress-fill"
+                      className="h-full rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min(percentage, 100)}%`
+                        width: `${Math.min(percentage, 100)}%`,
+                        backgroundColor: habit.color
                       }}
                     />
                   </div>
-
-                  <span>{percentage}%</span>
-
                 </div>
               );
             })}
-
           </div>
         )}
-
       </section>
 
       {/* MONTHLY ANALYTICS */}
-
-      <section className="analytics-section">
+      <section className={sectionClass}>
         <MonthlyAnalytics
           habits={habits}
           selectedMonth={selectedMonth}
@@ -321,8 +360,7 @@ function AnalyticsPage() {
       </section>
 
       {/* MONTHLY HEATMAP */}
-
-      <section className="analytics-section">
+      <section className={sectionClass}>
         <MonthlyHeatmap
           habits={habits}
           selectedMonth={selectedMonth}
@@ -331,23 +369,29 @@ function AnalyticsPage() {
       </section>
 
       {/* WEEKLY ACTIVITY */}
+      <section className={sectionClass}>
+        <h2 className="mb-5 text-lg font-bold text-slate-800 dark:text-white">
+          📊 Weekly Activity
+        </h2>
 
-      <section className="analytics-section">
-        <h2>📊 Weekly Activity</h2>
         <WeeklyChart habits={habits} />
       </section>
 
       {/* WEEKLY COMPARISON */}
+      <section className={sectionClass}>
+        <h2 className="mb-5 text-lg font-bold text-slate-800 dark:text-white">
+          ⚖️ Weekly Comparison
+        </h2>
 
-      <section className="analytics-section">
-        <h2>⚖️ Weekly Comparison</h2>
         <WeeklyComparison habits={habits} />
       </section>
 
       {/* DAILY SUMMARY */}
+      <section className={sectionClass}>
+        <h2 className="mb-5 text-lg font-bold text-slate-800 dark:text-white">
+          🌱 Daily Summary
+        </h2>
 
-      <section className="analytics-section">
-        <h2>🌱 Daily Summary</h2>
         <DailySummary habits={habits} />
       </section>
 

@@ -31,7 +31,11 @@ function WeeklyChart({ habits = [] }) {
     const count = dateString > todayString
       ? 0
       : habits.filter(habit =>
-          (habit.completedDates || []).includes(dateString)
+          (
+            Array.isArray(habit.completedDates)
+              ? habit.completedDates
+              : []
+          ).includes(dateString)
         ).length;
 
     weekData.push({
@@ -39,7 +43,9 @@ function WeeklyChart({ habits = [] }) {
         weekday: "short"
       }),
       count,
-      date: dateString
+      date: dateString,
+      isToday: dateString === todayString,
+      isFuture: dateString > todayString
     });
   }
 
@@ -48,44 +54,104 @@ function WeeklyChart({ habits = [] }) {
     ...weekData.map(item => item.count)
   );
 
+  const totalCompletions = weekData.reduce(
+    (total, item) => total + item.count,
+    0
+  );
+
   return (
-    <section className="weekly-chart flex min-w-0 flex-col gap-4 rounded-xl p-4 sm:p-6">
+    <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-800">
 
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold sm:text-xl">
+        <h2 className="text-lg font-bold text-slate-800 sm:text-xl dark:text-white">
           📈 Weekly Progress
         </h2>
 
-        <p className="text-sm">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Your completed habits this week
         </p>
       </div>
 
-      <div className="chart-bars flex min-w-0 items-end justify-around gap-2 sm:gap-4">
-        {weekData.map(item => (
-          <div
-            className="chart-column flex min-w-0 flex-1 flex-col items-center gap-2"
-            key={item.date}
-          >
-            <span className="chart-count text-xs font-semibold sm:text-sm">
-              {item.count}
-            </span>
+      <div className="rounded-xl bg-indigo-50 p-4 dark:bg-indigo-950/50">
+        <p className="text-sm text-indigo-700 dark:text-indigo-300">
+          Total completions this week
+        </p>
 
-            <div className="chart-bar-background flex h-36 w-full max-w-12 items-end overflow-hidden rounded-lg sm:h-44">
-              <div
-                className="chart-bar-fill w-full rounded-lg transition-all duration-500"
-                style={{
-                  height: `${(item.count / maxCount) * 100}%`
-                }}
-              />
-            </div>
-
-            <span className="chart-day text-xs font-medium sm:text-sm">
-              {item.day}
-            </span>
-          </div>
-        ))}
+        <p className="mt-1 text-2xl font-bold text-indigo-700 dark:text-indigo-300">
+          {totalCompletions}
+        </p>
       </div>
+
+      <div className="flex min-w-0 items-end justify-around gap-2 sm:gap-4">
+        {weekData.map(item => {
+          const barHeight = item.count > 0
+            ? Math.max(
+                6,
+                (item.count / maxCount) * 100
+              )
+            : 0;
+
+          return (
+            <div
+              className="flex min-w-0 flex-1 flex-col items-center gap-2"
+              key={item.date}
+            >
+              <span className="text-xs font-semibold text-slate-700 sm:text-sm dark:text-slate-200">
+                {item.count}
+              </span>
+
+              <div
+                className={`flex h-36 w-full max-w-12 items-end overflow-hidden rounded-lg bg-slate-100 sm:h-44 dark:bg-slate-700 ${
+                  item.isToday
+                    ? "ring-2 ring-indigo-400 ring-offset-2 dark:ring-offset-slate-800"
+                    : ""
+                }`}
+                role="img"
+                aria-label={`${item.day}: ${item.count} habits completed`}
+              >
+                <div
+                  className={`w-full rounded-lg transition-all duration-500 ${
+                    item.isToday
+                      ? "bg-gradient-to-t from-indigo-700 to-indigo-400"
+                      : "bg-gradient-to-t from-violet-700 to-violet-400"
+                  }`}
+                  style={{
+                    height: `${barHeight}%`
+                  }}
+                />
+              </div>
+
+              <span
+                className={`text-xs font-medium sm:text-sm ${
+                  item.isToday
+                    ? "font-bold text-indigo-600 dark:text-indigo-400"
+                    : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                {item.day}
+              </span>
+
+              {item.isToday && (
+                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                  Today
+                </span>
+              )}
+
+              {item.isFuture && (
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                  Upcoming
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {habits.length === 0 && (
+        <p className="rounded-xl bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-700/50 dark:text-slate-300">
+          Add habits to start tracking your weekly progress. 🌱
+        </p>
+      )}
 
     </section>
   );

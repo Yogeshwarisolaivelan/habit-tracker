@@ -1,6 +1,9 @@
 
 @import "tailwindcss";
 
+/* Connect Tailwind dark mode to ThemeContext */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 /* Global reset */
 * {
   margin: 0;

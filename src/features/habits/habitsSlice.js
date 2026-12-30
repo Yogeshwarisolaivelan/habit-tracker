@@ -1,6 +1,9 @@
 
 import { createSlice } from "@reduxjs/toolkit";
 
+// Default habit colour
+const DEFAULT_COLOR = "#6366f1";
+
 // Validate date format and actual calendar date
 function isValidDate(date) {
   if (
@@ -18,11 +21,48 @@ function isValidDate(date) {
   );
 }
 
-// Normalize and remove duplicate completion dates
+// Normalize completion dates and remove duplicates
 function normalizeDates(dates) {
   if (!Array.isArray(dates)) return [];
 
   return [...new Set(dates.filter(isValidDate))].sort();
+}
+
+// Validate habit colour
+function normalizeColor(color) {
+  return (
+    typeof color === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(color)
+  )
+    ? color
+    : DEFAULT_COLOR;
+}
+
+// Normalize individual habit data
+function normalizeHabit(habit) {
+  if (
+    !habit ||
+    habit.id === undefined ||
+    habit.id === null ||
+    typeof habit.name !== "string" ||
+    !habit.name.trim()
+  ) {
+    return null;
+  }
+
+  return {
+    ...habit,
+    name: habit.name.trim(),
+
+    description:
+      typeof habit.description === "string"
+        ? habit.description.trim()
+        : "",
+
+    color: normalizeColor(habit.color),
+
+    completedDates: normalizeDates(habit.completedDates)
+  };
 }
 
 const initialState = {
@@ -34,19 +74,11 @@ const habitsSlice = createSlice({
   initialState,
 
   reducers: {
-    // Add a new habit
+    // ADD HABIT
     addHabit: (state, action) => {
-      const habit = action.payload;
+      const habit = normalizeHabit(action.payload);
 
-      if (
-        !habit ||
-        habit.id === undefined ||
-        habit.id === null ||
-        typeof habit.name !== "string" ||
-        !habit.name.trim()
-      ) {
-        return;
-      }
+      if (!habit) return;
 
       const duplicate = state.habits.some(
         item => String(item.id) === String(habit.id)
@@ -54,31 +86,24 @@ const habitsSlice = createSlice({
 
       if (duplicate) return;
 
-      state.habits.push({
-        ...habit,
-        name: habit.name.trim(),
-        description:
-          typeof habit.description === "string"
-            ? habit.description.trim()
-            : "",
-        color:
-          typeof habit.color === "string" && habit.color.trim()
-            ? habit.color
-            : "#6366f1",
-        completedDates: normalizeDates(habit.completedDates)
-      });
+      state.habits.push(habit);
     },
 
-    // Delete a habit
+    // DELETE HABIT
     deleteHabit: (state, action) => {
       state.habits = state.habits.filter(
         habit => String(habit.id) !== String(action.payload)
       );
     },
 
-    // Edit an existing habit
+    // EDIT HABIT
     editHabit: (state, action) => {
-      const { id, name, description, color } = action.payload || {};
+      const {
+        id,
+        name,
+        description,
+        color
+      } = action.payload || {};
 
       const habit = state.habits.find(
         item => String(item.id) === String(id)
@@ -94,12 +119,12 @@ const habitsSlice = createSlice({
         habit.description = description.trim();
       }
 
-      if (typeof color === "string" && color.trim()) {
-        habit.color = color;
+      if (color !== undefined) {
+        habit.color = normalizeColor(color);
       }
     },
 
-    // Load habits safely
+    // LOAD / REPLACE HABITS
     setHabits: (state, action) => {
       if (!Array.isArray(action.payload)) {
         state.habits = [];
@@ -108,36 +133,18 @@ const habitsSlice = createSlice({
 
       const uniqueHabits = new Map();
 
-      action.payload.forEach(habit => {
-        if (
-          !habit ||
-          habit.id === undefined ||
-          habit.id === null ||
-          typeof habit.name !== "string" ||
-          !habit.name.trim()
-        ) {
-          return;
-        }
+      action.payload.forEach(item => {
+        const habit = normalizeHabit(item);
 
-        uniqueHabits.set(String(habit.id), {
-          ...habit,
-          name: habit.name.trim(),
-          description:
-            typeof habit.description === "string"
-              ? habit.description.trim()
-              : "",
-          color:
-            typeof habit.color === "string" && habit.color.trim()
-              ? habit.color
-              : "#6366f1",
-          completedDates: normalizeDates(habit.completedDates)
-        });
+        if (habit) {
+          uniqueHabits.set(String(habit.id), habit);
+        }
       });
 
       state.habits = Array.from(uniqueHabits.values());
     },
 
-    // Toggle daily completion
+    // COMPLETE / UNDO HABIT
     toggleHabit: (state, action) => {
       const { id, date } = action.payload || {};
 

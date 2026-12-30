@@ -58,9 +58,12 @@ function ConfirmModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 p-4"
+      role="presentation"
+    >
       <div
-        className="confirm-modal flex w-full max-w-md flex-col gap-5 rounded-2xl p-5 shadow-2xl sm:p-7"
+        className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 text-[var(--text-color)] shadow-2xl sm:p-7"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
@@ -81,15 +84,15 @@ function ConfirmModal({
           <strong> {habitName}</strong>?
         </p>
 
-        <p className="text-sm">
+        <p className="text-sm text-[var(--text-color)] opacity-75">
           This action cannot be undone.
         </p>
 
-        <div className="modal-buttons flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             ref={cancelButtonRef}
             type="button"
-            className="cancel-modal-btn rounded-lg px-5 py-2.5 font-semibold transition hover:scale-105"
+            className="rounded-lg border border-[var(--border-color)] px-5 py-2.5 font-semibold transition hover:scale-105 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
             onClick={onCancel}
           >
             Cancel
@@ -98,7 +101,7 @@ function ConfirmModal({
           <button
             ref={deleteButtonRef}
             type="button"
-            className="confirm-delete-btn rounded-lg px-5 py-2.5 font-semibold transition hover:scale-105"
+            className="rounded-lg bg-red-600 px-5 py-2.5 font-semibold text-white transition hover:scale-105 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
             onClick={onConfirm}
           >
             Delete

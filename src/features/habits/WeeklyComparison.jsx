@@ -31,12 +31,13 @@ function getWeekDates(offset = 0) {
 }
 
 function WeeklyComparison({ habits = [] }) {
+  const safeHabits = Array.isArray(habits) ? habits : [];
+
   const todayString = getDateString(new Date());
 
   const thisWeek = getWeekDates(0);
   const lastWeek = getWeekDates(-1);
 
-  // Only compare elapsed days in both weeks.
   const elapsedDays = thisWeek.filter(
     date => date <= todayString
   ).length;
@@ -45,7 +46,7 @@ function WeeklyComparison({ habits = [] }) {
   const previousDates = lastWeek.slice(0, elapsedDays);
 
   function countCompletions(dates) {
-    return habits.reduce((total, habit) => {
+    return safeHabits.reduce((total, habit) => {
       const completedDates = new Set(
         Array.isArray(habit.completedDates)
           ? habit.completedDates
@@ -72,44 +73,94 @@ function WeeklyComparison({ habits = [] }) {
         : "Your completion count is the same as last week!";
 
   return (
-    <section className="comparison-card flex min-w-0 flex-col gap-5 rounded-xl p-4 sm:p-6">
+    <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-800">
 
-      <h2 className="text-lg font-bold sm:text-xl">
-        📊 Weekly Comparison
-      </h2>
+      <div>
+        <h2 className="text-lg font-bold text-slate-800 sm:text-xl dark:text-white">
+          📊 Weekly Comparison
+        </h2>
 
-      <p className="text-center text-sm">
-        Comparing the same {elapsedDays} elapsed days.
-      </p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Compare your progress with the previous week.
+        </p>
+      </div>
 
-      <div className="comparison-stats grid grid-cols-2 gap-4">
-        <div className="flex flex-col items-center gap-2 rounded-lg p-4">
-          <h3 className="text-2xl font-bold sm:text-3xl">
+      <div className="rounded-xl bg-indigo-50 px-4 py-3 text-center dark:bg-indigo-950/50">
+        <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+          Comparing the same {elapsedDays} elapsed{" "}
+          {elapsedDays === 1 ? "day" : "days"}.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+
+        <div className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-700/50">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Last Week
+          </span>
+
+          <h3 className="text-2xl font-bold text-slate-700 sm:text-3xl dark:text-slate-100">
             {previousTotal}
           </h3>
 
-          <p className="text-sm font-medium">Last Week</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Completions
+          </p>
         </div>
 
-        <div className="flex flex-col items-center gap-2 rounded-lg p-4">
-          <h3 className="text-2xl font-bold sm:text-3xl">
+        <div className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-800 dark:bg-indigo-950/40">
+          <span className="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
+            This Week
+          </span>
+
+          <h3 className="text-2xl font-bold text-indigo-700 sm:text-3xl dark:text-indigo-300">
             {currentTotal}
           </h3>
 
-          <p className="text-sm font-medium">This Week</p>
+          <p className="text-xs text-indigo-600 dark:text-indigo-400">
+            Completions
+          </p>
         </div>
+
       </div>
 
-      <div className="comparison-result flex flex-col items-center gap-2 rounded-lg p-4 text-center">
-        <h3 className="text-2xl font-bold sm:text-3xl">
+      <div
+        className={`flex flex-col items-center gap-3 rounded-xl border p-4 text-center ${
+          difference > 0
+            ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30"
+            : difference < 0
+              ? "border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
+              : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-700/50"
+        }`}
+        aria-live="polite"
+      >
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          Weekly Difference
+        </span>
+
+        <h3
+          className={`text-3xl font-bold sm:text-4xl ${
+            difference > 0
+              ? "text-emerald-600 dark:text-emerald-400"
+              : difference < 0
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-slate-700 dark:text-slate-200"
+          }`}
+        >
           {difference > 0 ? "+" : ""}
           {difference}
         </h3>
 
-        <p className="text-sm leading-relaxed sm:text-base">
+        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {message}
         </p>
       </div>
+
+      {safeHabits.length === 0 && (
+        <p className="rounded-xl bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-700/50 dark:text-slate-300">
+          Add some habits to start comparing your weekly progress. 🌱
+        </p>
+      )}
 
     </section>
   );

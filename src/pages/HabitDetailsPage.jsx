@@ -151,18 +151,18 @@ function HabitDetailsPage() {
 
   if (!habit) {
     return (
-      <div className="dashboard mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-bold">
+      <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 text-[var(--text-color)] sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-bold text-[var(--heading-color)]">
           Habit not found
         </h2>
 
         <Link
           to="/dashboard"
-          className="font-semibold underline"
+          className="inline-flex font-semibold text-indigo-600 underline underline-offset-4 transition-colors hover:text-indigo-800 dark:text-indigo-400"
         >
           Back to Dashboard
         </Link>
-      </div>
+      </main>
     );
   }
 
@@ -175,96 +175,121 @@ function HabitDetailsPage() {
 
   const completedToday = completedDates.includes(today);
 
-  return (
-    <div className="dashboard mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+  const unlockedAchievements = achievements.filter(
+    item => stats.longestStreak >= item.days
+  );
 
+  return (
+    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 text-[var(--text-color)] sm:px-6 lg:px-8">
+
+      {/* Back navigation */}
       <Link
         to="/dashboard"
-        className="inline-block font-semibold underline"
+        className="inline-flex items-center gap-2 rounded-lg font-semibold text-indigo-600 underline underline-offset-4 transition-colors hover:text-indigo-800 dark:text-indigo-400"
       >
         ← Back to Dashboard
       </Link>
 
-      <section className="space-y-3">
-        <h2 className="text-2xl font-bold sm:text-3xl">
+      {/* Habit information */}
+      <section className="space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 shadow-sm sm:p-7">
+        <h2 className="text-2xl font-bold text-[var(--heading-color)] sm:text-3xl">
           🎯 Habit Details
         </h2>
 
-        <h3 className="text-xl font-semibold">
+        <h3 className="text-xl font-semibold text-[var(--heading-color)]">
           {habit.name}
         </h3>
 
-        <p className="text-sm leading-relaxed sm:text-base">
+        <p className="text-sm leading-relaxed text-[var(--muted-color)] sm:text-base">
           {habit.description || "No description"}
         </p>
 
         <p className="font-semibold">
           Status:{" "}
-          {completedToday
-            ? "Completed Today ✅"
-            : "Pending ⏳"}
+          <span
+            className={
+              completedToday
+                ? "text-green-600 dark:text-green-400"
+                : "text-amber-600 dark:text-amber-400"
+            }
+          >
+            {completedToday
+              ? "Completed Today ✅"
+              : "Pending ⏳"}
+          </span>
         </p>
       </section>
 
-      <section className="dashboard-stats grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Habit statistics */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-        <div className="stat-card rounded-xl p-5">
-          <h3 className="font-semibold">Current Streak</h3>
-          <p className="mt-2 text-2xl font-bold">
+        <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-[var(--muted-color)]">
+            Current Streak
+          </h3>
+
+          <p className="mt-2 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
             {stats.currentStreak} days
           </p>
         </div>
 
-        <div className="stat-card rounded-xl p-5">
-          <h3 className="font-semibold">Longest Streak</h3>
-          <p className="mt-2 text-2xl font-bold">
+        <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-[var(--muted-color)]">
+            Longest Streak
+          </h3>
+
+          <p className="mt-2 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
             {stats.longestStreak} days
           </p>
         </div>
 
-        <div className="stat-card rounded-xl p-5">
-          <h3 className="font-semibold">Total Completions</h3>
-          <p className="mt-2 text-2xl font-bold">
+        <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 shadow-sm">
+          <h3 className="text-sm font-semibold text-[var(--muted-color)]">
+            Total Completions
+          </h3>
+
+          <p className="mt-2 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
             {stats.totalCompletions}
           </p>
         </div>
 
       </section>
 
-      <section className="calendar-section space-y-4">
-        <h3 className="text-lg font-bold sm:text-xl">
+      {/* Completion calendar */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-6">
+        <h3 className="text-lg font-bold text-[var(--heading-color)] sm:text-xl">
           📅 Completion History
         </h3>
 
         <HabitCalendar completedDates={completedDates} />
       </section>
 
-      <section className="achievements space-y-4">
-        <h3 className="text-lg font-bold sm:text-xl">
+      {/* Achievements */}
+      <section className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-4 shadow-sm sm:p-6">
+        <h3 className="text-lg font-bold text-[var(--heading-color)] sm:text-xl">
           🏆 Achievements
         </h3>
 
-        <div className="flex flex-wrap gap-2">
-          {achievements
-            .filter(item => stats.longestStreak >= item.days)
-            .map(item => (
+        {unlockedAchievements.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {unlockedAchievements.map(item => (
               <span
-                className="achievement-badge"
                 key={item.days}
+                className="inline-flex items-center rounded-full border border-violet-200 bg-violet-100 px-3 py-2 text-xs font-bold text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200 sm:text-sm"
               >
                 {item.title}
               </span>
             ))}
-        </div>
-
-        {stats.longestStreak < 3 && (
-          <p className="text-sm">
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--muted-color)]">
             Your first badge is 3 days away!
           </p>
         )}
+
       </section>
 
-    </div>
+    </main>
   );
 }
 
